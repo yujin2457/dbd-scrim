@@ -141,7 +141,7 @@ function gameView(g, m) {
   const k = killsOf(g);
   const mapEntry = lookup('maps', g.map);
   const [realm, mapName] = g.map.includes(' - ') ? g.map.split(' - ') : ['', g.map];
-  return `<div class="game">
+  return `<div class="game kt-${g.killerTeam}">
     <div class="g-killer">
       <div class="g-portrait">
         ${icon('killers', g.killer.character, 'portrait big')}
@@ -150,7 +150,6 @@ function gameView(g, m) {
       <div class="g-killer-info">
         <div class="g-char">${esc(g.killer.character)}</div>
         <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
-        <div class="g-kills"><b>${k}</b>킬</div>
         <div class="g-loadout">
           <span class="grp">${icons('killerPerks', g.killer.perks, 'perk', 4)}</span>
           <span class="sep"></span>
@@ -174,6 +173,7 @@ function gameView(g, m) {
         <div class="muted small">${esc(realm)}</div>
       </div>
     </div>
+    <div class="g-score"><b>${k}</b><span>킬</span><small>${g.killerTeam}팀 +${k}점</small></div>
   </div>`;
 }
 

@@ -87,10 +87,18 @@ details[open] > summary { color: var(--text); }
 
 /* 게임 카드: 게임 결과창 모양 (킬러 | 생존자 4명 | 맵) */
 .game {
-  display: grid; grid-template-columns: minmax(300px, 1.15fr) minmax(0, 2fr) 230px; gap: 0;
-  background: linear-gradient(90deg, #3a0c10, #24080b 55%, #1d0a0c);
-  border: 1px solid #5a1a20; border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+  display: grid; grid-template-columns: minmax(290px, 1.1fr) minmax(0, 2fr) 220px 92px; gap: 0;
+  border-radius: 10px; margin-bottom: 10px; overflow: hidden;
 }
+/* 킬러 팀 색으로 카드 배경 */
+.game.kt-A { background: linear-gradient(90deg, #13294a, #0f1d33 55%, #0c1626); border: 1px solid #2c5590; }
+.game.kt-B { background: linear-gradient(90deg, #4a2a0c, #33200d 55%, #26180b); border: 1px solid #8a5a22; }
+.g-score { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.g-score b { font-size: 44px; line-height: 1; color: #fff; }
+.g-score span { font-size: 14px; color: #ddd; }
+.g-score small { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.kt-A .g-score b { color: #cfe0ff; }
+.kt-B .g-score b { color: #ffe0b8; }
 .game > * { padding: 12px; }
 .game > * + * { border-left: 1px solid #ffffff1a; }
 .g-killer { display: flex; gap: 12px; align-items: flex-start; }
@@ -107,7 +115,7 @@ details[open] > summary { color: var(--text); }
 .sep { width: 1px; height: 30px; background: #ffffff26; }
 .g-survivors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .g-surv {
-  background: #10202acc; border: 1px solid #ffffff14; border-radius: 8px; padding: 8px 6px;
+  background: #0000004d; border: 1px solid #ffffff14; border-radius: 8px; padding: 8px 6px;
   display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0;
 }
 .g-surv-name { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -115,7 +123,7 @@ details[open] > summary { color: var(--text); }
 .g-result svg { width: 18px; height: 18px; }
 .g-surv.escaped .g-result { color: #8fe0b0; }
 .g-surv:not(.escaped) .g-result { color: #f0a0a6; }
-.g-surv:not(.escaped) { background: #2a1015cc; }
+.g-surv:not(.escaped) { background: #3a0e1499; }
 .g-perks { display: grid; grid-template-columns: repeat(2, 36px); gap: 2px 4px; justify-content: center; }
 .g-perks .ico.perk { width: 36px; height: 36px; }
 .g-items { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; justify-content: center; }
@@ -131,6 +139,9 @@ details[open] > summary { color: var(--text); }
   .game > * + * { border-left: 0; border-top: 1px solid #ffffff1a; }
   .g-map { flex-direction: row; align-items: center; }
   .g-map img, .g-map-blank { width: 140px; flex: none; }
+  .g-score { flex-direction: row; gap: 6px; align-items: baseline; justify-content: flex-end; }
+  .g-score b { font-size: 32px; }
+  .g-score small { margin: 0 0 0 8px; }
 }
 @media (max-width: 560px) {
   .g-survivors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
