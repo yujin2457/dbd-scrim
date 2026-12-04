@@ -118,3 +118,17 @@ export function survivorPerkStats(data) {
     .map((e) => ({ ...e, pickRate: rate(e.uses, total), escapeRate: rate(e.escapes, e.uses) }))
     .sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name, 'ko'));
 }
+
+// 킬러별: 픽률 = 그 킬러 게임 수 / 전체 게임 수, 킬률 = 킬 합 / (게임 수 × 4). 간단 기록 포함
+export function killerCharStats(data) {
+  const total = data.games.length;
+  const map = {};
+  for (const g of data.games) {
+    const e = (map[g.killer.character] ??= { name: g.killer.character, games: 0, kills: 0 });
+    e.games++;
+    e.kills += killsOf(g);
+  }
+  return Object.values(map)
+    .map((e) => ({ ...e, pickRate: rate(e.games, total), killRate: rate(e.kills, e.games * SURVIVORS_PER_GAME) }))
+    .sort((a, b) => b.games - a.games || a.name.localeCompare(b.name, 'ko'));
+}

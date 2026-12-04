@@ -1,6 +1,6 @@
 import { decryptJson } from './crypto.js';
 import {
-  matchResult, playerStats, killerPerkStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
+  matchResult, playerStats, killerPerkStats, killerCharStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
 } from './stats.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
@@ -227,6 +227,7 @@ function viewPlayer(id) {
 
 // ---------- 퍽 통계 ----------
 function perkTable(rows, kind, rateLabel, rateKey, countLabel) {
+  if (!rows.length) return '<p class="muted">아직 퍽이 기록된 게임이 없습니다.</p>';
   return `<div class="scroll"><table class="sortable">
     <thead><tr><th>퍽</th><th class="n">${countLabel}</th><th class="n">채용률</th><th class="n">${rateLabel}</th></tr></thead>
     <tbody>${rows.map((r) => `<tr>
@@ -238,13 +239,24 @@ function perkTable(rows, kind, rateLabel, rateKey, countLabel) {
 
 function viewKillerPerks() {
   const rows = killerPerkStats(data);
-  return `<h1>킬러 퍽 통계</h1>
+  const chars = killerCharStats(data);
+  return `<h1>킬러</h1>
+  <h2>킬러별 통계</h2>
+  ${chars.length ? `<div class="scroll"><table class="sortable">
+    <thead><tr><th>킬러</th><th class="n">판수</th><th class="n">픽률</th><th class="n">킬률</th></tr></thead>
+    <tbody>${chars.map((r) => `<tr>
+      <td class="with-ico">${icon('killers', r.name, 'portrait small')}<span>${esc(r.name)}</span></td>
+      <td class="n">${r.games}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
+      <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.games)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
+  </table></div>` : '<p class="muted">기록 없음</p>'}
+  <h2>킬러 퍽 통계</h2>
   ${perkTable(rows, 'killerPerks', '킬률', 'killRate', '채용 게임')}`;
 }
 
 function viewSurvivorPerks() {
   const rows = survivorPerkStats(data);
-  return `<h1>생존자 퍽 통계</h1>
+  return `<h1>생존자</h1>
+  <h2>생존자 퍽 통계</h2>
   ${perkTable(rows, 'survivorPerks', '생존률', 'escapeRate', '채용 수')}`;
 }
 
