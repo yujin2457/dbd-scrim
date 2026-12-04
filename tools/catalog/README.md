@@ -13,10 +13,10 @@
 한글 명칭을 못 찾은 항목은 영문명을 그대로 키로 쓴다. 애드온·아이템·오퍼링은 아직 영문명이다.
 아이콘 권리는 Behaviour Interactive에 있다.
 
-## 킬러 썸네일 (게임 킬러 선택 화면 그림)
+## 킬러 썸네일
 
-`icons/killers/`는 킬러 선택 화면의 상반신 그림(위키 `Kxx_charPreview_portrait.png`)을 256px로 줄인 것이다.
-위키에 이 그림이 없는 최근 킬러(K36 리치 이후)는 배경 없는 `Kxx_TheName_Portrait.png`를 비슷한 배경에 얹어 만든다.
+`icons/killers/`는 나무위키 킬러 문서 오른쪽 그림처럼, 위키의 배경 없는 킬러 그림(`Kxx_TheName_Portrait.png`)을
+검붉은 액자 배경(`killer_bg.png`, 나무위키 문서에서 쓰는 배경)에 얹어 240×293으로 만든 것이다.
 
 1. 위키 `list=allimages&aiprefix=K`에서 이름에 `_Portrait`가 든 파일의 URL을 `portraits.json`({파일명: URL})으로 저장
 2. `killer_names.json`에 `data/catalog.json`의 킬러 영문명 목록 저장
