@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>데바데 내전 기록</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">데바데 내전 기록</a>
+    <nav id="nav" hidden>
+      <a href="#/">경기</a>
+      <a href="#/players">플레이어</a>
+      <a href="#/perks/killer">킬러 퍽</a>
+      <a href="#/perks/survivor">생존자 퍽</a>
+    </nav>
+  </header>
+
+  <main id="app">
+    <form id="gate" class="gate" autocomplete="off">
+      <h1>비밀번호를 입력하세요</h1>
+      <p class="muted">내전 참가자만 볼 수 있는 기록입니다.</p>
+      <input id="pw" type="password" placeholder="비밀번호" required autofocus>
+      <label class="remember"><input id="remember" type="checkbox"> 이 브라우저에서 기억하기</label>
+      <button type="submit">들어가기</button>
+      <p id="gate-msg" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <footer class="foot">
+    비공식 팬 사이트입니다. Dead by Daylight와 게임 이미지의 권리는 Behaviour Interactive에 있습니다.
+  </footer>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

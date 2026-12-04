@@ -1,0 +1,11 @@
+{
+  "_note": "게임 요소 사전. 키는 한글 공식 명칭, icon은 icons/ 아래 파일 경로. 아이콘이 없으면 사이트는 글자 타일로 대신 표시한다.",
+  "killers": {},
+  "killerPerks": {},
+  "survivorPerks": {},
+  "killerAddons": {},
+  "items": {},
+  "itemAddons": {},
+  "offerings": {},
+  "maps": {}
+}
