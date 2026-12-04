@@ -11,6 +11,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { encryptJson, decryptJson } from '../assets/crypto.js';
 import { validate } from '../assets/validate.js';
+import { normalize } from '../assets/stats.js';
 
 const ENC = new URL('../data/site-data.enc.json', import.meta.url);
 const RAW = new URL('../data/raw/site-data.json', import.meta.url);
@@ -25,16 +26,17 @@ const readJson = async (p) => JSON.parse(await readFile(p, 'utf8'));
 
 // 사전에 없는 이름은 오류가 아니라 경고로 알려준다 (오타나 잘못 읽은 아이콘일 수 있음).
 async function warnUnknown(data) {
+  normalize(data);
   const cat = await readJson(new URL('../data/catalog.json', import.meta.url));
   const has = (kind, n) => !n || n in cat[kind] || Object.values(cat[kind]).some((e) => e.en.toLowerCase() === n.toLowerCase());
   const warn = new Set();
   for (const g of data.games) {
     const k = g.killer, w = `${g.match} ${g.set}세트 ${g.killerTeam}팀`;
-    if (!has('maps', g.map)) warn.add(`${w}: 맵 "${g.map}"`);
+    if (g.map && !has('maps', g.map)) warn.add(`${w}: 맵 "${g.map}"`);
     if (!has('killers', k.character)) warn.add(`${w}: 킬러 "${k.character}"`);
     k.perks.forEach((n) => has('killerPerks', n) || warn.add(`${w}: 킬러 퍽 "${n}"`));
     k.addons.forEach((n) => has('killerAddons', n) || warn.add(`${w}: 킬러 애드온 "${n}"`));
-    if (!has('offerings', k.offering)) warn.add(`${w}: 오퍼링 "${k.offering}"`);
+    if (k.offering && !has('offerings', k.offering)) warn.add(`${w}: 오퍼링 "${k.offering}"`);
     for (const s of g.survivors) {
       s.perks.forEach((n) => has('survivorPerks', n) || warn.add(`${w}: 생존자 퍽 "${n}"`));
       if (!has('items', s.item)) warn.add(`${w}: 아이템 "${s.item}"`);

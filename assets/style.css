@@ -209,3 +209,4 @@ tbody tr:hover { background: var(--panel); }
   .team:last-child .members { text-align: left; }
   .vs { text-align: left; }
 }
+.g-simple { display: flex; align-items: center; justify-content: center; text-align: center; }

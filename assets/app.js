@@ -1,6 +1,6 @@
 import { decryptJson } from './crypto.js';
 import {
-  matchResult, playerStats, killerPerkStats, survivorPerkStats, killsOf, teamOf,
+  matchResult, playerStats, killerPerkStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
 } from './stats.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
@@ -53,7 +53,7 @@ const icons = (kind, names, shape, slots) => {
 async function unlock(pw) {
   const res = await fetch('data/site-data.enc.json', { cache: 'no-store' });
   const bundle = await res.json();
-  return decryptJson(bundle, pw);
+  return normalize(await decryptJson(bundle, pw));
 }
 
 async function start(pw, remember) {
@@ -150,26 +150,28 @@ function gameView(g, m) {
       <div class="g-killer-info">
         <div class="g-char">${esc(g.killer.character)}</div>
         <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
-        <div class="g-loadout">
+        ${isSimple(g) ? '' : `<div class="g-loadout">
           <span class="grp">${icons('killerPerks', g.killer.perks, 'perk', 4)}</span>
           <span class="sep"></span>
           <span class="grp">${icon('offerings', g.killer.offering, 'offering')}</span>
           <span class="sep"></span>
           <span class="grp">${icons('killerAddons', g.killer.addons, 'square', 2)}</span>
-        </div>
+        </div>`}
       </div>
     </div>
-    <div class="g-survivors">${g.survivors.map((s) => `<div class="g-surv ${s.result}">
+    ${isSimple(g)
+      ? '<div class="g-survivors g-simple"><p class="muted small">이 게임은 킬 수만 기록되어 있어요. 생존자별 결과와 퍽은 기록이 없습니다.</p></div>'
+      : `<div class="g-survivors">${g.survivors.map((s) => `<div class="g-surv ${s.result}">
       <div class="g-surv-name">${playerLink(s.player)}</div>
       <div class="g-result" title="${RESULT_LABEL[s.result] ?? ''}">${s.result === 'escaped' ? RUN : SKULL}<span>${RESULT_LABEL[s.result] ?? esc(s.result)}</span></div>
       <div class="g-perks">${icons('survivorPerks', s.perks, 'perk', 4)}</div>
       <div class="g-items">${icon('items', s.item, 'square')}${icons('itemAddons', s.addons, 'square small', 2)}${icon('offerings', s.offering, 'offering small')}</div>
-    </div>`).join('')}</div>
+    </div>`).join('')}</div>`}
     <div class="g-map">
       ${mapEntry?.icon ? `<img src="${esc(mapEntry.icon)}" alt="" loading="lazy">` : '<div class="g-map-blank"></div>'}
       <div class="g-map-info">
         <div class="muted small">${m ? esc(m.date) + ' · ' : ''}${g.set}세트</div>
-        <div class="g-map-name">${esc(mapName)}</div>
+        <div class="g-map-name">${mapName ? esc(mapName) : '<span class="muted">맵 기록 없음</span>'}</div>
         <div class="muted small">${esc(realm)}</div>
       </div>
     </div>

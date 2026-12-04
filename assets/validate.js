@@ -1,8 +1,11 @@
+import { normalize } from './stats.js';
+
 // 기록 전에 돌리는 검사 규칙. 문제 목록(문자열 배열)을 돌려준다. 비어 있으면 통과.
 
 const RESULTS = new Set(['escaped', 'sacrificed', 'killed']);
 
 export function validate(data) {
+  normalize(data);
   const errs = [];
   const players = new Map(data.players.map((p) => [p.id, p]));
   const steamSeen = new Map();
@@ -34,7 +37,10 @@ export function validate(data) {
     const survTeam = m.teams[g.killerTeam === 'A' ? 'B' : 'A'] ?? [];
     if (!killerTeam.includes(g.killer.player)) errs.push(`${where}: 킬러 담당자가 킬러 팀 멤버가 아님`);
     checkLoadout(errs, where + ' 킬러', g.killer.perks, g.killer.addons);
-    if (g.survivors.length !== 4) errs.push(`${where}: 생존자는 4명이어야 함`);
+    if (g.survivors.length === 0) {
+      // 간단 기록: 킬 수만 있음
+      if (!(Number.isInteger(g.kills) && g.kills >= 0 && g.kills <= 4)) errs.push(`${where}: 간단 기록은 킬 수(kills) 0~4가 필요함`);
+    } else if (g.survivors.length !== 4) errs.push(`${where}: 생존자는 4명이어야 함`);
     const sp = g.survivors.map((s) => s.player);
     if (new Set(sp).size !== sp.length) errs.push(`${where}: 생존자 중복`);
     for (const s of g.survivors) {

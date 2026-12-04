@@ -4,7 +4,21 @@
 export const SURVIVORS_PER_GAME = 4;
 
 export const isEscaped = (s) => s.result === 'escaped';
-export const killsOf = (game) => game.survivors.filter((s) => !isEscaped(s)).length;
+// 간단 기록: 생존자별 결과 없이 킬 수(kills)만 있는 게임 (예: 외부 점수판만 남은 내전)
+export const isSimple = (game) => game.survivors.length === 0;
+export const killsOf = (game) => (isSimple(game) ? game.kills ?? 0 : game.survivors.filter((s) => !isEscaped(s)).length);
+
+// 빠진 칸을 기본값으로 채운다 (간단 기록은 맵·퍽·생존자가 없을 수 있음)
+export function normalize(data) {
+  for (const g of data.games) {
+    g.map ??= '';
+    g.survivors ??= [];
+    g.killer.perks ??= [];
+    g.killer.addons ??= [];
+    g.killer.offering ??= '';
+  }
+  return data;
+}
 export const escapesOf = (game) => game.survivors.filter(isEscaped).length;
 
 export const rate = (num, den) => (den > 0 ? num / den : null);
@@ -72,7 +86,7 @@ export function playerStats(data, playerId) {
 
 // 킬러 퍽: 채용률 = 낀 게임 수 / 전체 게임 수, 킬률 = 낀 게임 킬 합 / (낀 게임 수 × 4)
 export function killerPerkStats(data) {
-  const total = data.games.length;
+  const total = data.games.filter((g) => !isSimple(g)).length;
   const map = {};
   for (const g of data.games) {
     const k = killsOf(g);
@@ -89,7 +103,7 @@ export function killerPerkStats(data) {
 
 // 생존자 퍽: 채용률 = 낀 생존자 수 / 전체 생존자 수, 생존률 = 낀 생존자 중 탈출 / 낀 생존자 수
 export function survivorPerkStats(data) {
-  const total = data.games.length * SURVIVORS_PER_GAME;
+  const total = data.games.filter((g) => !isSimple(g)).length * SURVIVORS_PER_GAME;
   const map = {};
   for (const g of data.games) {
     for (const sv of g.survivors) {

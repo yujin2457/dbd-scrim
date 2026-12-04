@@ -46,4 +46,6 @@ node tools/data.mjs encrypt             # 검사 후 → data/site-data.enc.json
 ```
 
 `result`는 `escaped`(탈출), `sacrificed`(희생), `killed`(처형) 중 하나. 킬 수, 점수, 승패는 저장하지 않고 계산한다.
+**간단 기록**: 외부 점수판처럼 킬 수만 남은 게임은 `survivors`를 빈 배열로 두고 `"kills": 0~4`를 넣는다. `map`, 퍽, 애드온, 오퍼링은 비워도 된다. 승패·킬률에는 들어가고, 탈출률·퍽 통계에서는 빠진다.
+
 접속 끊김이나 중도 포기가 나온 게임은 재경기하고 마지막 판만 기록한다.
