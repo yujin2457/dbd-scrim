@@ -12,3 +12,12 @@
 한글 명칭(`ko_*.json`)은 나무위키 "DEAD BY DAYLIGHT/기술/살인마·생존자", "DEAD BY DAYLIGHT/살인마", "DEAD BY DAYLIGHT/맵" 문서에서 옮겼다.
 한글 명칭을 못 찾은 항목은 영문명을 그대로 키로 쓴다. 애드온·아이템·오퍼링은 아직 영문명이다.
 아이콘 권리는 Behaviour Interactive에 있다.
+
+## 킬러 썸네일
+
+`icons/killers/`는 나무위키 킬러 문서 오른쪽 그림처럼, 위키의 배경 없는 킬러 그림(`Kxx_TheName_Portrait.png`)을
+검붉은 액자 배경(`killer_bg.png`, 나무위키 문서에서 쓰는 배경)에 얹어 240×293으로 만든 것이다.
+
+1. 위키 `list=allimages&aiprefix=K`에서 이름에 `_Portrait`가 든 파일의 URL을 `portraits.json`({파일명: URL})으로 저장
+2. `killer_names.json`에 `data/catalog.json`의 킬러 영문명 목록 저장
+3. `python3 fetch_portraits.py`
