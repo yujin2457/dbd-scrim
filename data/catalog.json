@@ -8287,145 +8287,192 @@
  },
  "maps": {
   "맥밀란 사유지 - 석탄 저장소": {
-   "en": "The MacMillan Estate - Coal Tower"
+   "en": "The MacMillan Estate - Coal Tower",
+   "icon": "icons/maps/coal-tower.webp"
   },
   "맥밀란 사유지 - 비명을 지르는 창고": {
-   "en": "The MacMillan Estate - Groaning Storehouse"
+   "en": "The MacMillan Estate - Groaning Storehouse",
+   "icon": "icons/maps/groaning-storehouse.webp"
   },
   "맥밀란 사유지 - 고통의 제철소": {
-   "en": "The MacMillan Estate - Ironworks of Misery"
+   "en": "The MacMillan Estate - Ironworks of Misery",
+   "icon": "icons/maps/ironworks-of-misery.webp"
   },
   "맥밀란 사유지 - 그늘진 숲": {
-   "en": "The MacMillan Estate - Shelter Woods"
+   "en": "The MacMillan Estate - Shelter Woods",
+   "icon": "icons/maps/shelter-woods.webp"
   },
   "맥밀란 사유지 - 질식의 구덩이": {
-   "en": "The MacMillan Estate - Suffocation Pit"
+   "en": "The MacMillan Estate - Suffocation Pit",
+   "icon": "icons/maps/suffocation-pit.webp"
   },
   "오토헤이븐 차량보관소 - 아자로프의 휴게실": {
-   "en": "Autohaven Wreckers - Azarov's Resting Place"
+   "en": "Autohaven Wreckers - Azarov's Resting Place",
+   "icon": "icons/maps/azarov-s-resting-place.webp"
   },
   "오토헤이븐 차량보관소 - 피의 오두막": {
-   "en": "Autohaven Wreckers - Blood Lodge"
+   "en": "Autohaven Wreckers - Blood Lodge",
+   "icon": "icons/maps/blood-lodge.webp"
   },
   "오토헤이븐 차량보관소 - 가스 헤븐": {
-   "en": "Autohaven Wreckers - Gas Heaven"
+   "en": "Autohaven Wreckers - Gas Heaven",
+   "icon": "icons/maps/gas-heaven.webp"
   },
   "오토헤이븐 차량보관소 - 폐차장": {
-   "en": "Autohaven Wreckers - Wreckers' Yard"
+   "en": "Autohaven Wreckers - Wreckers' Yard",
+   "icon": "icons/maps/wreckers-yard.webp"
   },
   "오토헤이븐 차량보관소 - 정비소": {
-   "en": "Autohaven Wreckers - Wretched Shop"
+   "en": "Autohaven Wreckers - Wretched Shop",
+   "icon": "icons/maps/wretched-shop.webp"
   },
   "콜드윈드 농장 - 갈라진 축사": {
-   "en": "Coldwind Farm - Fractured Cowshed"
+   "en": "Coldwind Farm - Fractured Cowshed",
+   "icon": "icons/maps/fractured-cowshed.webp"
   },
   "콜드윈드 농장 - 부패한 도축장": {
-   "en": "Coldwind Farm - Rancid Abattoir"
+   "en": "Coldwind Farm - Rancid Abattoir",
+   "icon": "icons/maps/rancid-abattoir.webp"
   },
   "콜드윈드 농장 - 썩은 들판": {
-   "en": "Coldwind Farm - Rotten Fields"
+   "en": "Coldwind Farm - Rotten Fields",
+   "icon": "icons/maps/rotten-fields.webp"
   },
   "콜드윈드 농장 - 톰슨 가의 저택": {
-   "en": "Coldwind Farm - The Thompson House"
+   "en": "Coldwind Farm - The Thompson House",
+   "icon": "icons/maps/the-thompson-house.webp"
   },
   "콜드윈드 농장 - 고통의 계곡": {
-   "en": "Coldwind Farm - Torment Creek"
+   "en": "Coldwind Farm - Torment Creek",
+   "icon": "icons/maps/torment-creek.webp"
   },
   "크로투스 프렌 정신병원 - 동요하는 병동": {
-   "en": "Crotus Prenn Asylum - Disturbed Ward"
+   "en": "Crotus Prenn Asylum - Disturbed Ward",
+   "icon": "icons/maps/disturbed-ward.webp"
   },
   "크로투스 프렌 정신병원 - 캠벨 신부의 예배당": {
-   "en": "Crotus Prenn Asylum - Father Campbell's Chapel"
+   "en": "Crotus Prenn Asylum - Father Campbell's Chapel",
+   "icon": "icons/maps/father-campbell-s-chapel.webp"
   },
   "해든필드 - 램킨 레인": {
-   "en": "Haddonfield - Lampkin Lane"
+   "en": "Haddonfield - Lampkin Lane",
+   "icon": "icons/maps/lampkin-lane.webp"
   },
   "백워터 늪지대 - 페일 로즈 호": {
-   "en": "Backwater Swamp - The Pale Rose"
+   "en": "Backwater Swamp - The Pale Rose",
+   "icon": "icons/maps/the-pale-rose.webp"
   },
   "백워터 늪지대 - 암울한 식료품 저장소": {
-   "en": "Backwater Swamp - Grim Pantry"
+   "en": "Backwater Swamp - Grim Pantry",
+   "icon": "icons/maps/grim-pantry.webp"
   },
   "레리 기념 연구소 - 치료관": {
-   "en": "Léry's Memorial Institute - Treatment Theatre"
+   "en": "Léry's Memorial Institute - Treatment Theatre",
+   "icon": "icons/maps/treatment-theatre.webp"
   },
   "붉은 숲 - 어머니의 집": {
-   "en": "Red Forest - Mother's Dwelling"
+   "en": "Red Forest - Mother's Dwelling",
+   "icon": "icons/maps/mother-s-dwelling.webp"
   },
   "붉은 숲 - 정화의 사원": {
-   "en": "Red Forest - The Temple of Purgation"
+   "en": "Red Forest - The Temple of Purgation",
+   "icon": "icons/maps/the-temple-of-purgation.webp"
   },
   "스프링우드 - 배드햄 유치원": {
-   "en": "Springwood - Badham Preschool"
+   "en": "Springwood - Badham Preschool",
+   "icon": "icons/maps/badham-preschool.webp"
   },
   "기디언 고기 공장 - 게임": {
-   "en": "Gideon Meat Plant - The Game"
+   "en": "Gideon Meat Plant - The Game",
+   "icon": "icons/maps/the-game.webp"
   },
   "야마오카 사유지 - 야마오카 가문 주택": {
-   "en": "Yamaoka Estate - Family Residence"
+   "en": "Yamaoka Estate - Family Residence",
+   "icon": "icons/maps/family-residence.webp"
   },
   "야마오카 사유지 - 분노의 사원": {
-   "en": "Yamaoka Estate - Sanctum of Wrath"
+   "en": "Yamaoka Estate - Sanctum of Wrath",
+   "icon": "icons/maps/sanctum-of-wrath.webp"
   },
   "오르몬드 - 오르몬드 산 리조트": {
-   "en": "Ormond - Mount Ormond Resort"
+   "en": "Ormond - Mount Ormond Resort",
+   "icon": "icons/maps/mount-ormond-resort.webp"
   },
   "호킨스 국립 연구소 - 지하 단지": {
-   "en": "Hawkins National Laboratory - The Underground Complex"
+   "en": "Hawkins National Laboratory - The Underground Complex",
+   "icon": "icons/maps/the-underground-complex.webp"
   },
   "글렌베일의 무덤 - 폐허가 된 술집": {
-   "en": "Grave of Glenvale - Dead Dawg Saloon"
+   "en": "Grave of Glenvale - Dead Dawg Saloon",
+   "icon": "icons/maps/dead-dawg-saloon.webp"
   },
   "사일런트 힐 - 미드위치 초등학교": {
-   "en": "Silent Hill - Midwich Elementary School"
+   "en": "Silent Hill - Midwich Elementary School",
+   "icon": "icons/maps/midwich-elementary-school.webp"
   },
   "라쿤 시티 - 라쿤 시티 경찰서": {
-   "en": "Raccoon City - Raccoon City Police Station"
+   "en": "Raccoon City - Raccoon City Police Station",
+   "icon": "icons/maps/raccoon-city-police-station.webp"
   },
   "버림받은 묘지 - 까마귀 둥지": {
-   "en": "Forsaken Boneyard - Eyrie of Crows"
+   "en": "Forsaken Boneyard - Eyrie of Crows",
+   "icon": "icons/maps/eyrie-of-crows.webp"
   },
   "메마른 섬 - 즐거움의 정원": {
-   "en": "Withered Isle - Garden of Joy"
+   "en": "Withered Isle - Garden of Joy",
+   "icon": "icons/maps/garden-of-joy.webp"
   },
   "라쿤 시티 - 라쿤 시티 경찰서 동관": {
-   "en": "Raccoon City - Raccoon City Police Station East Wing"
+   "en": "Raccoon City - Raccoon City Police Station East Wing",
+   "icon": "icons/maps/raccoon-city-police-station-east-wing.webp"
   },
   "라쿤 시티 - 라쿤 시티 경찰서 서관": {
-   "en": "Raccoon City - Raccoon City Police Station West Wing"
+   "en": "Raccoon City - Raccoon City Police Station West Wing",
+   "icon": "icons/maps/raccoon-city-police-station-west-wing.webp"
   },
   "대량 학살된 마을 - 산산조각 난 광장": {
-   "en": "The Decimated Borgo - The Shattered Square"
+   "en": "The Decimated Borgo - The Shattered Square",
+   "icon": "icons/maps/the-shattered-square.webp"
   },
   "드바르카의 깊은 숲속 - 토바 착륙": {
-   "en": "Dvarka Deepwood - Toba Landing"
+   "en": "Dvarka Deepwood - Toba Landing",
+   "icon": "icons/maps/toba-landing.webp"
   },
   "드바르카의 깊은 숲속 - 노스트로모 잔해": {
-   "en": "Dvarka Deepwood - Nostromo Wreckage"
+   "en": "Dvarka Deepwood - Nostromo Wreckage",
+   "icon": "icons/maps/nostromo-wreckage.webp"
   },
   "메마른 섬 - 그린빌 광장": {
-   "en": "Withered Isle - Greenville Square"
+   "en": "Withered Isle - Greenville Square",
+   "icon": "icons/maps/greenville-square.webp"
   },
   "대량 학살된 마을 - 잊혀진 유적지": {
-   "en": "The Decimated Borgo - Forgotten Ruins"
+   "en": "The Decimated Borgo - Forgotten Ruins",
+   "icon": "icons/maps/forgotten-ruins.webp"
   },
   "오르몬드 - 오르몬드 호수 채굴장": {
-   "en": "Ormond - Ormond Lake Mine"
+   "en": "Ormond - Ormond Lake Mine",
+   "icon": "icons/maps/ormond-lake-mine.webp"
   },
   "버림받은 묘지 - 죽음의 모래": {
-   "en": "Forsaken Boneyard - Dead Sands"
+   "en": "Forsaken Boneyard - Dead Sands",
+   "icon": "icons/maps/dead-sands.webp"
   },
   "메마른 섬 - 프레디 파즈베어의 피자가게": {
-   "en": "Withered Isle - Freddy Fazbear's Pizza"
+   "en": "Withered Isle - Freddy Fazbear's Pizza",
+   "icon": "icons/maps/freddy-fazbear-s-pizza.webp"
   },
   "메마른 섬 - 몰락한 피난처": {
-   "en": "Withered Isle - Fallen Refuge"
+   "en": "Withered Isle - Fallen Refuge",
+   "icon": "icons/maps/fallen-refuge.webp"
   },
   "잠들지 않는 구역 - 트릭스터의 망상": {
-   "en": "Sleepless District - Trickster's Delusion"
+   "en": "Sleepless District - Trickster's Delusion",
+   "icon": "icons/maps/trickster-s-delusion.webp"
   },
   "The Subdivisions - Hartshorne Mall": {
-   "en": "The Subdivisions - Hartshorne Mall"
+   "en": "The Subdivisions - Hartshorne Mall",
+   "icon": "icons/maps/hartshorne-mall.webp"
   }
  }
 }

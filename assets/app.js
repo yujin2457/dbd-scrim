@@ -132,28 +132,48 @@ function matchCard(m, open) {
   </article>`;
 }
 
-function gameView(g) {
+// 킬 수에 따른 게임 속 결과 문구
+const KILLER_TITLE = ['엔티티가 굶주린다', '잔혹한 살인마', '잔혹한 살인마', '잔인한 살인마', '무자비한 살인마'];
+const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.3 4.6 3 5.8V19c0 .6.4 1 1 1h1.5v-2h1.5v2h3v-2H15v2h1.5c.6 0 1-.4 1-1v-3c1.7-1.2 3-3.1 3-5.8C20.5 5.6 17 2 12 2zm-3.3 11.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6.6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>';
+const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6A2 2 0 0 0 12 6c-.3 0-.5 0-.8.1L6 8.3V13h2V9.6l1.8-.7z"/></svg>';
+
+function gameView(g, m) {
   const k = killsOf(g);
+  const mapEntry = lookup('maps', g.map);
+  const [realm, mapName] = g.map.includes(' - ') ? g.map.split(' - ') : ['', g.map];
   return `<div class="game">
-    <div class="game-head">
-      <span class="tag t${g.killerTeam}">${g.killerTeam}팀 킬러</span>
-      ${icon('killers', g.killer.character, 'portrait')}
-      <div><div class="who">${playerLink(g.killer.player)} · ${esc(g.killer.character)}</div>
-      <div class="muted small">${esc(g.map)}</div></div>
-      <div class="kills"><b>${k}</b>킬</div>
+    <div class="g-killer">
+      <div class="g-portrait">
+        ${icon('killers', g.killer.character, 'portrait big')}
+        <span class="g-title">${KILLER_TITLE[k] ?? ''}</span>
+      </div>
+      <div class="g-killer-info">
+        <div class="g-char">${esc(g.killer.character)}</div>
+        <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
+        <div class="g-kills"><b>${k}</b>킬</div>
+        <div class="g-loadout">
+          <span class="grp">${icons('killerPerks', g.killer.perks, 'perk', 4)}</span>
+          <span class="sep"></span>
+          <span class="grp">${icon('offerings', g.killer.offering, 'offering')}</span>
+          <span class="sep"></span>
+          <span class="grp">${icons('killerAddons', g.killer.addons, 'square', 2)}</span>
+        </div>
+      </div>
     </div>
-    <div class="loadout killer-loadout">
-      <span class="grp">${icons('killerPerks', g.killer.perks, 'perk', 4)}</span>
-      <span class="grp">${icons('killerAddons', g.killer.addons, 'square', 2)}</span>
-      <span class="grp">${icon('offerings', g.killer.offering, 'offering')}</span>
+    <div class="g-survivors">${g.survivors.map((s) => `<div class="g-surv ${s.result}">
+      <div class="g-surv-name">${playerLink(s.player)}</div>
+      <div class="g-result" title="${RESULT_LABEL[s.result] ?? ''}">${s.result === 'escaped' ? RUN : SKULL}<span>${RESULT_LABEL[s.result] ?? esc(s.result)}</span></div>
+      <div class="g-perks">${icons('survivorPerks', s.perks, 'perk', 4)}</div>
+      <div class="g-items">${icon('items', s.item, 'square')}${icons('itemAddons', s.addons, 'square small', 2)}${icon('offerings', s.offering, 'offering small')}</div>
+    </div>`).join('')}</div>
+    <div class="g-map">
+      ${mapEntry?.icon ? `<img src="${esc(mapEntry.icon)}" alt="" loading="lazy">` : '<div class="g-map-blank"></div>'}
+      <div class="g-map-info">
+        <div class="muted small">${m ? esc(m.date) + ' · ' : ''}${g.set}세트</div>
+        <div class="g-map-name">${esc(mapName)}</div>
+        <div class="muted small">${esc(realm)}</div>
+      </div>
     </div>
-    <ul class="survivors">${g.survivors.map((s) => `<li class="${s.result}">
-      <div class="surv-name">${playerLink(s.player)} <span class="badge r-${s.result}">${RESULT_LABEL[s.result] ?? esc(s.result)}</span></div>
-      <div class="loadout">
-        <span class="grp">${icons('survivorPerks', s.perks, 'perk', 4)}</span>
-        <span class="grp">${icon('items', s.item, 'square')}${icons('itemAddons', s.addons, 'square small', 2)}</span>
-        <span class="grp">${icon('offerings', s.offering, 'offering')}</span>
-      </div></li>`).join('')}</ul>
   </div>`;
 }
 
