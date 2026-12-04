@@ -184,7 +184,6 @@ function viewPlayers() {
   const rows = data.players.map((p) => ({ p, s: playerStats(data, p.id) })).filter((x) => x.s.matches > 0);
   rows.sort((a, b) => (b.s.winRate ?? -1) - (a.s.winRate ?? -1) || b.s.matches - a.s.matches);
   return `<h1>플레이어 순위</h1>
-  <p class="muted small">열 제목을 누르면 정렬됩니다. 무승부는 승률에 넣지 않습니다. ${LOW_SAMPLE}판 미만 수치는 흐리게 표시합니다.</p>
   <div class="scroll"><table class="sortable">
     <thead><tr><th>이름</th><th class="n">내전</th><th class="n">승</th><th class="n">무</th><th class="n">패</th><th class="n">승률</th>
     <th class="n">킬러 판</th><th class="n">킬률</th><th class="n">생존자 판</th><th class="n">탈출률</th></tr></thead>
@@ -240,16 +239,12 @@ function perkTable(rows, kind, rateLabel, rateKey, countLabel) {
 function viewKillerPerks() {
   const rows = killerPerkStats(data);
   return `<h1>킬러 퍽 통계</h1>
-  <p class="muted small">채용률 = 그 퍽을 낀 게임 수 ÷ 전체 ${data.games.length}게임. 킬률 = 그 게임들의 킬 합 ÷ (게임 수 × 4).
-  퍽 자체의 효과뿐 아니라 쓴 사람과 상황의 결과도 섞여 있습니다.</p>
   ${perkTable(rows, 'killerPerks', '킬률', 'killRate', '채용 게임')}`;
 }
 
 function viewSurvivorPerks() {
   const rows = survivorPerkStats(data);
   return `<h1>생존자 퍽 통계</h1>
-  <p class="muted small">채용률 = 그 퍽을 낀 생존자 수 ÷ 전체 ${data.games.length * 4}명. 생존률 = 그중 탈출한 비율.
-  퍽 자체의 효과뿐 아니라 쓴 사람과 상황의 결과도 섞여 있습니다.</p>
   ${perkTable(rows, 'survivorPerks', '생존률', 'escapeRate', '채용 수')}`;
 }
 
