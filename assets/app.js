@@ -19,11 +19,27 @@ const low = (n) => (n < LOW_SAMPLE ? ' class="low"' : '');
 const RESULT_LABEL = { escaped: '탈출', sacrificed: '희생', killed: '처형' };
 
 // 아이콘: 사전에 그림이 있으면 그림, 없으면 글자 타일. 마우스를 올리면 이름이 보인다.
+// 사전 찾기: 한글 명칭으로 찾고, 없으면 영문명으로도 찾는다.
+const enIndex = {};
+function lookup(kind, name) {
+  const table = catalog[kind];
+  if (!table) return null;
+  if (table[name]) return table[name];
+  if (!enIndex[kind]) {
+    enIndex[kind] = {};
+    for (const e of Object.values(table)) enIndex[kind][e.en.toLowerCase()] = e;
+  }
+  return enIndex[kind][name.toLowerCase()] ?? null;
+}
+
 function icon(kind, name, shape = 'square') {
   if (!name) return `<span class="ico ico-empty ${shape}" title="없음"></span>`;
-  const entry = catalog[kind]?.[name];
+  const entry = lookup(kind, name);
   const label = esc(name);
-  if (entry?.icon) return `<img class="ico ${shape}" src="${esc(entry.icon)}" alt="${label}" title="${label}" loading="lazy">`;
+  if (entry?.icon) {
+    const r = entry.rarity != null ? ` r${entry.rarity}` : '';
+    return `<span class="ico ico-img ${shape} k-${kind}${r}" title="${label}"><img src="${esc(entry.icon)}" alt="${label}" loading="lazy"></span>`;
+  }
   const short = esc(name.replace(/\s|&/g, '').slice(0, 2));
   return `<span class="ico ico-text ${shape} k-${kind}" title="${label}" aria-label="${label}"><span>${short}</span></span>`;
 }
