@@ -1,5 +1,49 @@
 # dbd-scrim
 
 데바데(Dead by Daylight) 내전 결과 기록과 통계 사이트. GitHub Pages로 배포한다.
+주소: https://yujin2457.github.io/dbd-scrim/
 
 비공식 팬 사이트이며, 게임 이미지의 권리는 Behaviour Interactive에 있다.
+
+## 구성
+
+| 경로 | 내용 |
+| --- | --- |
+| `index.html`, `assets/` | 사이트 화면. 빌드 없이 그대로 배포한다 |
+| `assets/stats.js` | 통계 계산 (승률, 킬률, 탈출률, 퍽 채용률 등) |
+| `assets/validate.js` | 기록 전 검사 규칙 |
+| `assets/crypto.js` | 비밀번호 암호화 (PBKDF2-SHA256 + AES-GCM) |
+| `data/site-data.enc.json` | 기록 데이터 원본. 명단 포함, 비밀번호로 암호화됨 |
+| `data/catalog.json` | 게임 요소 사전 (한글 공식 명칭과 아이콘 경로). 공개 |
+| `icons/` | 퍽·애드온·아이템·오퍼링·킬러 아이콘 |
+| `data/sample/` | 화면 확인용 가짜 데이터 |
+
+## 기록 고치기
+
+암호화된 파일이 원본이다. 풀어서 고치고, 검사한 뒤 다시 암호화한다.
+
+```sh
+export DBD_SCRIM_PASSWORD=...           # 사이트 비밀번호
+node tools/data.mjs decrypt             # → data/raw/site-data.json (저장소에 안 올라감)
+# data/raw/site-data.json 편집
+node tools/data.mjs encrypt             # 검사 후 → data/site-data.enc.json
+```
+
+`main`에 올라가면 GitHub Actions가 자동으로 배포한다.
+
+## 데이터 형식
+
+```json
+{
+  "players": [{ "id": "p01", "name": "실명", "steamIds": ["스팀 아이디"] }],
+  "matches": [{ "id": "2026-12-04-1", "date": "2026-12-04", "teams": { "A": ["p01", "..."], "B": ["..."] }, "memo": "" }],
+  "games": [{
+    "match": "2026-12-04-1", "set": 1, "killerTeam": "A", "map": "맵 이름",
+    "killer": { "player": "p01", "character": "킬러", "perks": ["..."], "addons": ["..."], "offering": "..." },
+    "survivors": [{ "player": "p05", "item": "...", "addons": ["..."], "perks": ["..."], "offering": "...", "result": "escaped" }]
+  }]
+}
+```
+
+`result`는 `escaped`(탈출), `sacrificed`(희생), `killed`(처형) 중 하나. 킬 수, 점수, 승패는 저장하지 않고 계산한다.
+접속 끊김이나 중도 포기가 나온 게임은 재경기하고 마지막 판만 기록한다.

@@ -1,0 +1,2102 @@
+{
+  "sample": true,
+  "players": [
+    {
+      "id": "p01",
+      "name": "김가람",
+      "steamIds": [
+        "steam_1"
+      ]
+    },
+    {
+      "id": "p02",
+      "name": "이나래",
+      "steamIds": [
+        "steam_2"
+      ]
+    },
+    {
+      "id": "p03",
+      "name": "박다온",
+      "steamIds": [
+        "steam_3"
+      ]
+    },
+    {
+      "id": "p04",
+      "name": "최라온",
+      "steamIds": [
+        "steam_4"
+      ]
+    },
+    {
+      "id": "p05",
+      "name": "정마루",
+      "steamIds": [
+        "steam_5"
+      ]
+    },
+    {
+      "id": "p06",
+      "name": "강바다",
+      "steamIds": [
+        "steam_6"
+      ]
+    },
+    {
+      "id": "p07",
+      "name": "조사랑",
+      "steamIds": [
+        "steam_7"
+      ]
+    },
+    {
+      "id": "p08",
+      "name": "윤아라",
+      "steamIds": [
+        "steam_8"
+      ]
+    },
+    {
+      "id": "p09",
+      "name": "한별",
+      "steamIds": [
+        "steam_9"
+      ]
+    },
+    {
+      "id": "p10",
+      "name": "서준",
+      "steamIds": [
+        "steam_10"
+      ]
+    }
+  ],
+  "matches": [
+    {
+      "id": "2026-11-14-1",
+      "date": "2026-11-14",
+      "teams": {
+        "A": [
+          "p01",
+          "p02",
+          "p03",
+          "p04"
+        ],
+        "B": [
+          "p05",
+          "p06",
+          "p07",
+          "p08"
+        ]
+      },
+      "memo": ""
+    },
+    {
+      "id": "2026-11-21-1",
+      "date": "2026-11-21",
+      "teams": {
+        "A": [
+          "p01",
+          "p03",
+          "p05",
+          "p09"
+        ],
+        "B": [
+          "p02",
+          "p04",
+          "p06",
+          "p10"
+        ]
+      },
+      "memo": ""
+    },
+    {
+      "id": "2026-11-28-1",
+      "date": "2026-11-28",
+      "teams": {
+        "A": [
+          "p10",
+          "p09",
+          "p08",
+          "p07"
+        ],
+        "B": [
+          "p01",
+          "p02",
+          "p03",
+          "p04"
+        ]
+      },
+      "memo": ""
+    }
+  ],
+  "games": [
+    {
+      "match": "2026-11-14-1",
+      "set": 1,
+      "killerTeam": "A",
+      "map": "글렌베일의 무덤 - 폐허가 된 술집",
+      "killer": {
+        "player": "p03",
+        "character": "헌트리스",
+        "perks": [
+          "주술: 파멸",
+          "강타!",
+          "바비큐 & 칠리",
+          "약자 처단"
+        ],
+        "addons": [
+          "Amanita Toxin",
+          "Begrimed Head"
+        ],
+        "offering": "Primrose Blossom Sachet"
+      },
+      "survivors": [
+        {
+          "player": "p05",
+          "item": "Utility Flashlight",
+          "addons": [
+            "Power Bulb",
+            "Battery"
+          ],
+          "perks": [
+            "희망",
+            "결정적인 일격",
+            "자가 치료",
+            "불굴"
+          ],
+          "offering": "Beef Tallow Mixture",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p06",
+          "item": "Alex's Toolbox",
+          "addons": [
+            "Socket Swivels",
+            "Spring Clamp"
+          ],
+          "perks": [
+            "기회의 창",
+            "불굴",
+            "희망",
+            "전력 질주"
+          ],
+          "offering": "Devout Shrike Wreath",
+          "result": "escaped"
+        },
+        {
+          "player": "p07",
+          "item": "Ranger Med-Kit",
+          "addons": [
+            "Gauze Roll"
+          ],
+          "perks": [
+            "기회의 창",
+            "유대감",
+            "불굴",
+            "빌려온 시간"
+          ],
+          "offering": "Chalk Pouch",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Emergency Med-Kit",
+          "addons": [],
+          "perks": [
+            "기회의 창",
+            "어두운 감각",
+            "유대감",
+            "동료애"
+          ],
+          "offering": "Lunacy Ticket",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 1,
+      "killerTeam": "B",
+      "map": "맥밀란 사유지 - 고통의 제철소",
+      "killer": {
+        "player": "p07",
+        "character": "힐빌리",
+        "perks": [
+          "주술: 불멸",
+          "약자 처단",
+          "주술: 파멸",
+          "꺼져 가는 빛"
+        ],
+        "addons": [
+          "Begrimed Chains (Chainsaw)",
+          "Steel Toe Boots"
+        ],
+        "offering": "Chalk Pouch"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Broken Key",
+          "addons": [
+            "Prayer Beads",
+            "Milky Glass"
+          ],
+          "perks": [
+            "데자뷰",
+            "자가 치료",
+            "빌려온 시간",
+            "굳건한 의지"
+          ],
+          "offering": "Mouldy Oak",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p02",
+          "item": "Camping Aid Kit",
+          "addons": [
+            "Abdominal Dressing"
+          ],
+          "perks": [
+            "유대감",
+            "기회의 창",
+            "동료애",
+            "결정적인 일격"
+          ],
+          "offering": "Emergency Certificate",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p03",
+          "item": "Cryptic Map",
+          "addons": [
+            "Glowing Ink",
+            "Retardant Jelly"
+          ],
+          "perks": [
+            "전력 질주",
+            "불굴",
+            "희망",
+            "결정적인 일격"
+          ],
+          "offering": "Cattle Tag 28",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p04",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Socket Swivels"
+          ],
+          "perks": [
+            "굳건한 의지",
+            "전력 질주",
+            "빌려온 시간",
+            "자가 치료"
+          ],
+          "offering": "Wooden Chalice",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 2,
+      "killerTeam": "A",
+      "map": "해든필드 - 램킨 레인",
+      "killer": {
+        "player": "p01",
+        "character": "블라이트",
+        "perks": [
+          "기만",
+          "강타!",
+          "주술: 파멸",
+          "불협화음"
+        ],
+        "addons": [
+          "Foxglove",
+          "Compound Thirty-Three"
+        ],
+        "offering": "Shiny Coin"
+      },
+      "survivors": [
+        {
+          "player": "p05",
+          "item": "First Aid Kit",
+          "addons": [
+            "Self Adherent Wrap",
+            "Medical Scissors"
+          ],
+          "perks": [
+            "불굴",
+            "굳건한 의지",
+            "어두운 감각",
+            "기회의 창"
+          ],
+          "offering": "Fuming Cordage",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Skeleton Key",
+          "addons": [
+            "Unique Wedding Ring",
+            "Braided Bauble"
+          ],
+          "perks": [
+            "유대감",
+            "결정적인 일격",
+            "전력 질주",
+            "자가 치료"
+          ],
+          "offering": "Petrified Oak",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p07",
+          "item": "Flashlight",
+          "addons": [],
+          "perks": [
+            "자가 치료",
+            "희망",
+            "동료애",
+            "데자뷰"
+          ],
+          "offering": "The Pied Piper",
+          "result": "escaped"
+        },
+        {
+          "player": "p08",
+          "item": "Ranger Med-Kit",
+          "addons": [],
+          "perks": [
+            "기회의 창",
+            "굳건한 의지",
+            "유대감",
+            "희망"
+          ],
+          "offering": "Blank Postcard",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 2,
+      "killerTeam": "B",
+      "map": "백워터 늪지대 - 페일 로즈 호",
+      "killer": {
+        "player": "p06",
+        "character": "닥터",
+        "perks": [
+          "주술: 불멸",
+          "강타!",
+          "감시",
+          "속삭임"
+        ],
+        "addons": [
+          "High Stimulus Electrode",
+          "Mouldy Electrode"
+        ],
+        "offering": "Painted River Rock"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Camping Aid Kit",
+          "addons": [
+            "Self Adherent Wrap"
+          ],
+          "perks": [
+            "어두운 감각",
+            "전력 질주",
+            "불굴",
+            "결정적인 일격"
+          ],
+          "offering": "Fresh Crispleaf Amaranth",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p02",
+          "item": "Broken Key",
+          "addons": [
+            "Friendship Charm",
+            "Blood Amber"
+          ],
+          "perks": [
+            "자가 치료",
+            "전력 질주",
+            "기회의 창",
+            "동료애"
+          ],
+          "offering": "Lotus Leaf Tea",
+          "result": "escaped"
+        },
+        {
+          "player": "p03",
+          "item": "Emergency Med-Kit",
+          "addons": [
+            "Medical Scissors",
+            "Bandages"
+          ],
+          "perks": [
+            "자가 치료",
+            "죽기살기",
+            "희망",
+            "어두운 감각"
+          ],
+          "offering": "Damaged Photo",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p04",
+          "item": "Toolbox",
+          "addons": [],
+          "perks": [
+            "데자뷰",
+            "죽기살기",
+            "유대감",
+            "전력 질주"
+          ],
+          "offering": "Putrid Oak",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 3,
+      "killerTeam": "A",
+      "map": "맥밀란 사유지 - 석탄 저장소",
+      "killer": {
+        "player": "p04",
+        "character": "트래퍼",
+        "perks": [
+          "바비큐 & 칠리",
+          "주술: 파멸",
+          "주술: 불멸",
+          "부정한 개입"
+        ],
+        "addons": [
+          "Wax Brick",
+          "Lengthened Jaws"
+        ],
+        "offering": "Bone Doll"
+      },
+      "survivors": [
+        {
+          "player": "p05",
+          "item": "Commodious Toolbox",
+          "addons": [],
+          "perks": [
+            "빌려온 시간",
+            "어두운 감각",
+            "데자뷰",
+            "동료애"
+          ],
+          "offering": "MacMillan Ledger Page",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Cryptic Map",
+          "addons": [
+            "Sharpened Flint",
+            "Gnarled Compass"
+          ],
+          "perks": [
+            "죽기살기",
+            "동료애",
+            "기회의 창",
+            "전력 질주"
+          ],
+          "offering": "Bloodied Blueprint",
+          "result": "escaped"
+        },
+        {
+          "player": "p07",
+          "item": "Commodious Toolbox",
+          "addons": [],
+          "perks": [
+            "희망",
+            "빌려온 시간",
+            "불굴",
+            "결정적인 일격"
+          ],
+          "offering": "Strode Realty Key",
+          "result": "escaped"
+        },
+        {
+          "player": "p08",
+          "item": "Broken Key",
+          "addons": [
+            "Milky Glass"
+          ],
+          "perks": [
+            "빌려온 시간",
+            "기회의 창",
+            "데자뷰",
+            "어두운 감각"
+          ],
+          "offering": "Putrid Oak",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 3,
+      "killerTeam": "B",
+      "map": "콜드윈드 농장 - 고통의 계곡",
+      "killer": {
+        "player": "p08",
+        "character": "블라이트",
+        "perks": [
+          "강타!",
+          "속삭임",
+          "기만",
+          "감시"
+        ],
+        "addons": [
+          "Adrenaline Vial",
+          "Rose Tonic"
+        ],
+        "offering": "Black Salt Statuette"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Mechanic's Toolbox",
+          "addons": [],
+          "perks": [
+            "데자뷰",
+            "전력 질주",
+            "기회의 창",
+            "동료애"
+          ],
+          "offering": "Ardent Spotted Owl Wreath",
+          "result": "escaped"
+        },
+        {
+          "player": "p02",
+          "item": "Annotated Map",
+          "addons": [
+            "Battered Tape"
+          ],
+          "perks": [
+            "굳건한 의지",
+            "자가 치료",
+            "빌려온 시간",
+            "기회의 창"
+          ],
+          "offering": "Shiny Coin",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p03",
+          "item": "Sport Flashlight",
+          "addons": [
+            "Long Life Battery"
+          ],
+          "perks": [
+            "죽기살기",
+            "어두운 감각",
+            "빌려온 시간",
+            "전력 질주"
+          ],
+          "offering": "Crispleaf Amaranth Sachet",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Camping Aid Kit",
+          "addons": [],
+          "perks": [
+            "유대감",
+            "어두운 감각",
+            "데자뷰",
+            "빌려온 시간"
+          ],
+          "offering": "Lotus Leaf Tea",
+          "result": "killed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 4,
+      "killerTeam": "A",
+      "map": "크로투스 프렌 정신병원 - 캠벨 신부의 예배당",
+      "killer": {
+        "player": "p02",
+        "character": "스피릿",
+        "perks": [
+          "부정한 개입",
+          "주술: 파멸",
+          "주술: 불멸",
+          "강타!"
+        ],
+        "addons": [
+          "Rin's Broken Watch",
+          "Bloody Hair Brooch"
+        ],
+        "offering": "Ceramic Chalice"
+      },
+      "survivors": [
+        {
+          "player": "p05",
+          "item": "Skeleton Key",
+          "addons": [
+            "Shrill Whistle",
+            "Unique Wedding Ring"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "전력 질주",
+            "유대감",
+            "동료애"
+          ],
+          "offering": "Putrid Oak",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Mechanic's Toolbox",
+          "addons": [],
+          "perks": [
+            "유대감",
+            "전력 질주",
+            "불굴",
+            "데자뷰"
+          ],
+          "offering": "Black Ward",
+          "result": "escaped"
+        },
+        {
+          "player": "p07",
+          "item": "Dull Key",
+          "addons": [
+            "Unique Wedding Ring",
+            "Blood Amber"
+          ],
+          "perks": [
+            "자가 치료",
+            "죽기살기",
+            "동료애",
+            "결정적인 일격"
+          ],
+          "offering": "Hawkins National Laboratory ID",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Ranger Med-Kit",
+          "addons": [
+            "Surgical Suture",
+            "Refined Serum"
+          ],
+          "perks": [
+            "희망",
+            "빌려온 시간",
+            "불굴",
+            "어두운 감각"
+          ],
+          "offering": "Ivory Chalk Pouch",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-14-1",
+      "set": 4,
+      "killerTeam": "B",
+      "map": "오토헤이븐 차량보관소 - 폐차장",
+      "killer": {
+        "player": "p05",
+        "character": "군단",
+        "perks": [
+          "속삭임",
+          "강타!",
+          "주술: 불멸",
+          "부정한 개입"
+        ],
+        "addons": [
+          "Never-Sleep Pills",
+          "Frank's Mix Tape"
+        ],
+        "offering": "Yamaoka Family Crest"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Ranger Med-Kit",
+          "addons": [],
+          "perks": [
+            "데자뷰",
+            "빌려온 시간",
+            "죽기살기",
+            "동료애"
+          ],
+          "offering": "Ardent Shrike Wreath",
+          "result": "escaped"
+        },
+        {
+          "player": "p02",
+          "item": "Dull Key",
+          "addons": [
+            "Unique Wedding Ring",
+            "Braided Bauble"
+          ],
+          "perks": [
+            "어두운 감각",
+            "희망",
+            "빌려온 시간",
+            "죽기살기"
+          ],
+          "offering": "Hartshorne Rewards Tote",
+          "result": "escaped"
+        },
+        {
+          "player": "p03",
+          "item": "Broken Key",
+          "addons": [
+            "Friendship Charm"
+          ],
+          "perks": [
+            "죽기살기",
+            "자가 치료",
+            "불굴",
+            "어두운 감각"
+          ],
+          "offering": "Stamped Postcard",
+          "result": "killed"
+        },
+        {
+          "player": "p04",
+          "item": "Camping Aid Kit",
+          "addons": [
+            "Bandages",
+            "Medical Scissors"
+          ],
+          "perks": [
+            "유대감",
+            "희망",
+            "죽기살기",
+            "전력 질주"
+          ],
+          "offering": "Fresh Primrose Blossom",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 1,
+      "killerTeam": "A",
+      "map": "맥밀란 사유지 - 비명을 지르는 창고",
+      "killer": {
+        "player": "p09",
+        "character": "쉐이프",
+        "perks": [
+          "속삭임",
+          "꺼져 가는 빛",
+          "약자 처단",
+          "부정한 개입"
+        ],
+        "addons": [
+          "Glass Fragment",
+          "Boyfriend's Memo"
+        ],
+        "offering": "Blank Postcard"
+      },
+      "survivors": [
+        {
+          "player": "p02",
+          "item": "Alex's Toolbox",
+          "addons": [],
+          "perks": [
+            "어두운 감각",
+            "죽기살기",
+            "빌려온 시간",
+            "전력 질주"
+          ],
+          "offering": "The Pied Piper",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Dull Key",
+          "addons": [],
+          "perks": [
+            "데자뷰",
+            "동료애",
+            "전력 질주",
+            "결정적인 일격"
+          ],
+          "offering": "Signed Ledger Page",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Camping Aid Kit",
+          "addons": [
+            "Surgical Suture",
+            "Medical Scissors"
+          ],
+          "perks": [
+            "동료애",
+            "어두운 감각",
+            "불굴",
+            "빌려온 시간"
+          ],
+          "offering": "Primrose Blossom Sachet",
+          "result": "escaped"
+        },
+        {
+          "player": "p10",
+          "item": "Sport Flashlight",
+          "addons": [],
+          "perks": [
+            "굳건한 의지",
+            "데자뷰",
+            "불굴",
+            "자가 치료"
+          ],
+          "offering": "Burdock Tea",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 1,
+      "killerTeam": "B",
+      "map": "레리 기념 연구소 - 치료관",
+      "killer": {
+        "player": "p06",
+        "character": "너스",
+        "perks": [
+          "기만",
+          "속삭임",
+          "주술: 불멸",
+          "고통의 흔적"
+        ],
+        "addons": [
+          "Metal Spoon",
+          "Heavy Panting"
+        ],
+        "offering": "Bloody Party Streamers"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Utility Flashlight",
+          "addons": [
+            "High-End Sapphire Lens"
+          ],
+          "perks": [
+            "죽기살기",
+            "굳건한 의지",
+            "기회의 창",
+            "데자뷰"
+          ],
+          "offering": "MacMillan Ledger Page",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p03",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Protective Gloves",
+            "Hacksaw"
+          ],
+          "perks": [
+            "전력 질주",
+            "유대감",
+            "어두운 감각",
+            "결정적인 일격"
+          ],
+          "offering": "Psychiatric Assessment Report",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p05",
+          "item": "Alex's Toolbox",
+          "addons": [
+            "Brand New Part"
+          ],
+          "perks": [
+            "유대감",
+            "전력 질주",
+            "자가 치료",
+            "기회의 창"
+          ],
+          "offering": "Bound Envelope",
+          "result": "escaped"
+        },
+        {
+          "player": "p09",
+          "item": "Mechanic's Toolbox",
+          "addons": [],
+          "perks": [
+            "희망",
+            "데자뷰",
+            "불굴",
+            "어두운 감각"
+          ],
+          "offering": "Escape! Cake",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 2,
+      "killerTeam": "A",
+      "map": "레리 기념 연구소 - 치료관",
+      "killer": {
+        "player": "p03",
+        "character": "스피릿",
+        "perks": [
+          "바비큐 & 칠리",
+          "부정한 개입",
+          "주술: 파멸",
+          "주술: 불멸"
+        ],
+        "addons": [
+          "Juniper Bonsai",
+          "Yakuyoke Amulet"
+        ],
+        "offering": "Crumpled Postcard"
+      },
+      "survivors": [
+        {
+          "player": "p02",
+          "item": "Utility Flashlight",
+          "addons": [
+            "Intense Halogen",
+            "Odd Bulb"
+          ],
+          "perks": [
+            "자가 치료",
+            "굳건한 의지",
+            "데자뷰",
+            "동료애"
+          ],
+          "offering": "Ivory Memento Mori",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p04",
+          "item": "Emergency Med-Kit",
+          "addons": [],
+          "perks": [
+            "굳건한 의지",
+            "데자뷰",
+            "전력 질주",
+            "빌려온 시간"
+          ],
+          "offering": "Shattered Bottle",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Utility Flashlight",
+          "addons": [
+            "Power Bulb",
+            "Intense Halogen"
+          ],
+          "perks": [
+            "전력 질주",
+            "희망",
+            "결정적인 일격",
+            "자가 치료"
+          ],
+          "offering": "Grandma's Cookbook",
+          "result": "escaped"
+        },
+        {
+          "player": "p10",
+          "item": "Cryptic Map",
+          "addons": [
+            "Yellow Wire",
+            "Glowing Ink"
+          ],
+          "perks": [
+            "자가 치료",
+            "유대감",
+            "전력 질주",
+            "기회의 창"
+          ],
+          "offering": "Lunacy Ticket",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 2,
+      "killerTeam": "B",
+      "map": "맥밀란 사유지 - 비명을 지르는 창고",
+      "killer": {
+        "player": "p04",
+        "character": "닥터",
+        "perks": [
+          "주술: 불멸",
+          "불협화음",
+          "바비큐 & 칠리",
+          "고통의 흔적"
+        ],
+        "addons": [
+          "Iridescent Queen",
+          "Interview Tape"
+        ],
+        "offering": "Faint Reagent"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "First Aid Kit",
+          "addons": [],
+          "perks": [
+            "자가 치료",
+            "결정적인 일격",
+            "빌려온 시간",
+            "기회의 창"
+          ],
+          "offering": "Sweet William Sachet",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p03",
+          "item": "Cryptic Map",
+          "addons": [
+            "Crimson Stamp",
+            "Glowing Ink"
+          ],
+          "perks": [
+            "동료애",
+            "빌려온 시간",
+            "희망",
+            "전력 질주"
+          ],
+          "offering": "Clear Reagent",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p05",
+          "item": "Skeleton Key",
+          "addons": [
+            "Unique Wedding Ring"
+          ],
+          "perks": [
+            "유대감",
+            "어두운 감각",
+            "굳건한 의지",
+            "데자뷰"
+          ],
+          "offering": "Shroud of Separation",
+          "result": "killed"
+        },
+        {
+          "player": "p09",
+          "item": "Dull Key",
+          "addons": [
+            "Gold Token"
+          ],
+          "perks": [
+            "전력 질주",
+            "자가 치료",
+            "죽기살기",
+            "어두운 감각"
+          ],
+          "offering": "Salt Pouch",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 3,
+      "killerTeam": "A",
+      "map": "스프링우드 - 배드햄 유치원",
+      "killer": {
+        "player": "p05",
+        "character": "블라이트",
+        "perks": [
+          "불협화음",
+          "약자 처단",
+          "기만",
+          "꺼져 가는 빛"
+        ],
+        "addons": [
+          "Adrenaline Vial",
+          "Shredded Notes"
+        ],
+        "offering": "Fragrant Sweet William"
+      },
+      "survivors": [
+        {
+          "player": "p02",
+          "item": "Cryptic Map",
+          "addons": [
+            "Glowing Ink"
+          ],
+          "perks": [
+            "죽기살기",
+            "전력 질주",
+            "결정적인 일격",
+            "어두운 감각"
+          ],
+          "offering": "Faint Reagent",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Annotated Map",
+          "addons": [
+            "Crimson Stamp"
+          ],
+          "perks": [
+            "굳건한 의지",
+            "결정적인 일격",
+            "빌려온 시간",
+            "어두운 감각"
+          ],
+          "offering": "Putrid Oak",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Wire Spool",
+            "Scraps"
+          ],
+          "perks": [
+            "자가 치료",
+            "어두운 감각",
+            "결정적인 일격",
+            "불굴"
+          ],
+          "offering": "Murky Reagent",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p10",
+          "item": "Camping Aid Kit",
+          "addons": [],
+          "perks": [
+            "죽기살기",
+            "빌려온 시간",
+            "동료애",
+            "기회의 창"
+          ],
+          "offering": "Shiny Coin",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 3,
+      "killerTeam": "B",
+      "map": "콜드윈드 농장 - 고통의 계곡",
+      "killer": {
+        "player": "p02",
+        "character": "쉐이프",
+        "perks": [
+          "바비큐 & 칠리",
+          "불협화음",
+          "부정한 개입",
+          "감시"
+        ],
+        "addons": [
+          "Reflective Fragment",
+          "Jewellery Box"
+        ],
+        "offering": "Shrike Wreath"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Ranger Med-Kit",
+          "addons": [
+            "Butterfly Tape"
+          ],
+          "perks": [
+            "전력 질주",
+            "기회의 창",
+            "굳건한 의지",
+            "결정적인 일격"
+          ],
+          "offering": "Charred Wedding Photograph",
+          "result": "escaped"
+        },
+        {
+          "player": "p03",
+          "item": "Emergency Med-Kit",
+          "addons": [
+            "Gel Dressings"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "전력 질주",
+            "죽기살기",
+            "어두운 감각"
+          ],
+          "offering": "Ceramic Chalice",
+          "result": "escaped"
+        },
+        {
+          "player": "p05",
+          "item": "First Aid Kit",
+          "addons": [
+            "Rubber Gloves"
+          ],
+          "perks": [
+            "희망",
+            "굳건한 의지",
+            "불굴",
+            "빌려온 시간"
+          ],
+          "offering": "Bone Doll",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p09",
+          "item": "Flashlight",
+          "addons": [
+            "Long Life Battery",
+            "High-End Sapphire Lens"
+          ],
+          "perks": [
+            "희망",
+            "어두운 감각",
+            "굳건한 의지",
+            "빌려온 시간"
+          ],
+          "offering": "Mary's Letter",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 4,
+      "killerTeam": "A",
+      "map": "맥밀란 사유지 - 비명을 지르는 창고",
+      "killer": {
+        "player": "p01",
+        "character": "블라이트",
+        "perks": [
+          "속삭임",
+          "감시",
+          "기만",
+          "강타!"
+        ],
+        "addons": [
+          "Foxglove",
+          "Compound Thirty-Three"
+        ],
+        "offering": "Airlock Doors"
+      },
+      "survivors": [
+        {
+          "player": "p02",
+          "item": "Annotated Map",
+          "addons": [
+            "Unusual Stamp"
+          ],
+          "perks": [
+            "희망",
+            "불굴",
+            "데자뷰",
+            "기회의 창"
+          ],
+          "offering": "MacMillan Ledger Page",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p04",
+          "item": "Worn-Out Tools",
+          "addons": [],
+          "perks": [
+            "기회의 창",
+            "동료애",
+            "빌려온 시간",
+            "불굴"
+          ],
+          "offering": "Salt Pouch",
+          "result": "escaped"
+        },
+        {
+          "player": "p06",
+          "item": "Emergency Med-Kit",
+          "addons": [
+            "Rubber Gloves",
+            "Gel Dressings"
+          ],
+          "perks": [
+            "데자뷰",
+            "어두운 감각",
+            "죽기살기",
+            "자가 치료"
+          ],
+          "offering": "Petrified Oak",
+          "result": "escaped"
+        },
+        {
+          "player": "p10",
+          "item": "Camping Aid Kit",
+          "addons": [
+            "Gauze Roll",
+            "Anti-Exhaustion Syringe"
+          ],
+          "perks": [
+            "기회의 창",
+            "희망",
+            "죽기살기",
+            "굳건한 의지"
+          ],
+          "offering": "Cypress Memento Mori",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-21-1",
+      "set": 4,
+      "killerTeam": "B",
+      "map": "맥밀란 사유지 - 고통의 제철소",
+      "killer": {
+        "player": "p10",
+        "character": "트래퍼",
+        "perks": [
+          "부정한 개입",
+          "기만",
+          "고통의 흔적",
+          "감시"
+        ],
+        "addons": [
+          "Setting Tools",
+          "Trapper Gloves"
+        ],
+        "offering": "Hartshorne Rewards Tote"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Sport Flashlight",
+          "addons": [],
+          "perks": [
+            "전력 질주",
+            "죽기살기",
+            "결정적인 일격",
+            "자가 치료"
+          ],
+          "offering": "Torn Blueprint",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p03",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Socket Swivels"
+          ],
+          "perks": [
+            "불굴",
+            "어두운 감각",
+            "전력 질주",
+            "결정적인 일격"
+          ],
+          "offering": "Sealed Envelope",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p05",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Socket Swivels",
+            "Spring Clamp"
+          ],
+          "perks": [
+            "불굴",
+            "기회의 창",
+            "죽기살기",
+            "유대감"
+          ],
+          "offering": "Salt Pouch",
+          "result": "escaped"
+        },
+        {
+          "player": "p09",
+          "item": "Alex's Toolbox",
+          "addons": [
+            "Socket Swivels",
+            "Protective Gloves"
+          ],
+          "perks": [
+            "빌려온 시간",
+            "기회의 창",
+            "희망",
+            "불굴"
+          ],
+          "offering": "RPD Badge",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 1,
+      "killerTeam": "A",
+      "map": "백워터 늪지대 - 페일 로즈 호",
+      "killer": {
+        "player": "p10",
+        "character": "힐빌리",
+        "perks": [
+          "기만",
+          "불협화음",
+          "약자 처단",
+          "감시"
+        ],
+        "addons": [
+          "Cracked Primer Bulb",
+          "Apex Muffler"
+        ],
+        "offering": "Shattered Glasses"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Scribbled Map",
+          "addons": [],
+          "perks": [
+            "유대감",
+            "전력 질주",
+            "빌려온 시간",
+            "자가 치료"
+          ],
+          "offering": "Ardent Spotted Owl Wreath",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p02",
+          "item": "Utility Flashlight",
+          "addons": [],
+          "perks": [
+            "동료애",
+            "굳건한 의지",
+            "빌려온 시간",
+            "불굴"
+          ],
+          "offering": "Lotus Leaf Tea",
+          "result": "escaped"
+        },
+        {
+          "player": "p03",
+          "item": "Dull Key",
+          "addons": [
+            "Weaved Ring",
+            "Blood Amber"
+          ],
+          "perks": [
+            "데자뷰",
+            "죽기살기",
+            "불굴",
+            "빌려온 시간"
+          ],
+          "offering": "Quarter Moon Bouquet",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p04",
+          "item": "Mechanic's Toolbox",
+          "addons": [
+            "Cutting Wire",
+            "Scraps"
+          ],
+          "perks": [
+            "자가 치료",
+            "동료애",
+            "어두운 감각",
+            "기회의 창"
+          ],
+          "offering": "Fragrant Crispleaf Amaranth",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 1,
+      "killerTeam": "B",
+      "map": "콜드윈드 농장 - 톰슨 가의 저택",
+      "killer": {
+        "player": "p02",
+        "character": "쉐이프",
+        "perks": [
+          "감시",
+          "부정한 개입",
+          "고통의 흔적",
+          "기만"
+        ],
+        "addons": [
+          "Judith's Journal",
+          "Vanity Mirror"
+        ],
+        "offering": "The Pied Piper"
+      },
+      "survivors": [
+        {
+          "player": "p10",
+          "item": "Sport Flashlight",
+          "addons": [
+            "Leather Grip"
+          ],
+          "perks": [
+            "자가 치료",
+            "어두운 감각",
+            "굳건한 의지",
+            "기회의 창"
+          ],
+          "offering": "Ivory Chalk Pouch",
+          "result": "escaped"
+        },
+        {
+          "player": "p09",
+          "item": "Utility Flashlight",
+          "addons": [
+            "Long Life Battery"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "빌려온 시간",
+            "동료애",
+            "데자뷰"
+          ],
+          "offering": "Crumpled Postcard",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Ranger Med-Kit",
+          "addons": [
+            "Sponge",
+            "Gel Dressings"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "자가 치료",
+            "어두운 감각",
+            "데자뷰"
+          ],
+          "offering": "Children's Book",
+          "result": "escaped"
+        },
+        {
+          "player": "p07",
+          "item": "Sport Flashlight",
+          "addons": [
+            "Focus Lens",
+            "High-End Sapphire Lens"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "희망",
+            "데자뷰",
+            "전력 질주"
+          ],
+          "offering": "Vigo's Shroud",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 2,
+      "killerTeam": "A",
+      "map": "오토헤이븐 차량보관소 - 정비소",
+      "killer": {
+        "player": "p09",
+        "character": "헌트리스",
+        "perks": [
+          "속삭임",
+          "감시",
+          "주술: 불멸",
+          "바비큐 & 칠리"
+        ],
+        "addons": [
+          "Manna Grass Braid",
+          "Venomous Concoction"
+        ],
+        "offering": "Tarnished Coin"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Scribbled Map",
+          "addons": [
+            "Crimson Stamp"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "기회의 창",
+            "불굴",
+            "전력 질주"
+          ],
+          "offering": "P. Elliott Lunacy Ticket",
+          "result": "escaped"
+        },
+        {
+          "player": "p02",
+          "item": "Emergency Med-Kit",
+          "addons": [
+            "Styptic Agent"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "희망",
+            "기회의 창",
+            "죽기살기"
+          ],
+          "offering": "Blank Postcard",
+          "result": "killed"
+        },
+        {
+          "player": "p03",
+          "item": "Cryptic Map",
+          "addons": [],
+          "perks": [
+            "굳건한 의지",
+            "동료애",
+            "희망",
+            "어두운 감각"
+          ],
+          "offering": "Fresh Primrose Blossom",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Broken Key",
+          "addons": [],
+          "perks": [
+            "자가 치료",
+            "결정적인 일격",
+            "희망",
+            "전력 질주"
+          ],
+          "offering": "Alien Flora",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 2,
+      "killerTeam": "B",
+      "map": "야마오카 사유지 - 분노의 사원",
+      "killer": {
+        "player": "p01",
+        "character": "레이스",
+        "perks": [
+          "속삭임",
+          "바비큐 & 칠리",
+          "감시",
+          "부정한 개입"
+        ],
+        "addons": [
+          "Bone Clapper",
+          "Coxcombed Clapper"
+        ],
+        "offering": "Sacrificial Ward"
+      },
+      "survivors": [
+        {
+          "player": "p10",
+          "item": "Worn-Out Tools",
+          "addons": [
+            "Clean Rag"
+          ],
+          "perks": [
+            "희망",
+            "빌려온 시간",
+            "기회의 창",
+            "데자뷰"
+          ],
+          "offering": "Devout Shrike Wreath",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p09",
+          "item": "Toolbox",
+          "addons": [
+            "Clean Rag",
+            "Scraps"
+          ],
+          "perks": [
+            "동료애",
+            "기회의 창",
+            "희망",
+            "어두운 감각"
+          ],
+          "offering": "Fragrant Crispleaf Amaranth",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Ranger Med-Kit",
+          "addons": [
+            "Needle & Thread",
+            "Styptic Agent"
+          ],
+          "perks": [
+            "죽기살기",
+            "빌려온 시간",
+            "자가 치료",
+            "희망"
+          ],
+          "offering": "Virginia Plate",
+          "result": "killed"
+        },
+        {
+          "player": "p07",
+          "item": "Ranger Med-Kit",
+          "addons": [],
+          "perks": [
+            "빌려온 시간",
+            "굳건한 의지",
+            "기회의 창",
+            "어두운 감각"
+          ],
+          "offering": "Lunacy Ticket",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 3,
+      "killerTeam": "A",
+      "map": "콜드윈드 농장 - 부패한 도축장",
+      "killer": {
+        "player": "p07",
+        "character": "쉐이프",
+        "perks": [
+          "약자 처단",
+          "기만",
+          "주술: 불멸",
+          "바비큐 & 칠리"
+        ],
+        "addons": [
+          "Vanity Mirror",
+          "Glass Fragment"
+        ],
+        "offering": "Wooden Chalice"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Engineer's Toolbox",
+          "addons": [],
+          "perks": [
+            "불굴",
+            "자가 치료",
+            "전력 질주",
+            "빌려온 시간"
+          ],
+          "offering": "Wooden Chalice",
+          "result": "escaped"
+        },
+        {
+          "player": "p02",
+          "item": "Sport Flashlight",
+          "addons": [
+            "Heavy Duty Battery"
+          ],
+          "perks": [
+            "자가 치료",
+            "불굴",
+            "유대감",
+            "죽기살기"
+          ],
+          "offering": "Alien Flora",
+          "result": "killed"
+        },
+        {
+          "player": "p03",
+          "item": "First Aid Kit",
+          "addons": [],
+          "perks": [
+            "빌려온 시간",
+            "어두운 감각",
+            "자가 치료",
+            "결정적인 일격"
+          ],
+          "offering": "Ivory Chalk Pouch",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Annotated Map",
+          "addons": [
+            "Yellow Wire"
+          ],
+          "perks": [
+            "데자뷰",
+            "죽기살기",
+            "굳건한 의지",
+            "전력 질주"
+          ],
+          "offering": "Fuming Welcome Sign",
+          "result": "sacrificed"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 3,
+      "killerTeam": "B",
+      "map": "맥밀란 사유지 - 비명을 지르는 창고",
+      "killer": {
+        "player": "p04",
+        "character": "닥터",
+        "perks": [
+          "강타!",
+          "속삭임",
+          "기만",
+          "바비큐 & 칠리"
+        ],
+        "addons": [
+          "Maple Knight",
+          "Iridescent Queen"
+        ],
+        "offering": "Chalk Pouch"
+      },
+      "survivors": [
+        {
+          "player": "p10",
+          "item": "Dull Key",
+          "addons": [],
+          "perks": [
+            "희망",
+            "전력 질주",
+            "빌려온 시간",
+            "어두운 감각"
+          ],
+          "offering": "Fragrant Primrose Blossom",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p09",
+          "item": "Emergency Med-Kit",
+          "addons": [
+            "Self Adherent Wrap",
+            "Medical Scissors"
+          ],
+          "perks": [
+            "결정적인 일격",
+            "어두운 감각",
+            "자가 치료",
+            "데자뷰"
+          ],
+          "offering": "Crescent Moon Bouquet",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Commodious Toolbox",
+          "addons": [
+            "Brand New Part"
+          ],
+          "perks": [
+            "빌려온 시간",
+            "기회의 창",
+            "유대감",
+            "전력 질주"
+          ],
+          "offering": "Chalk Pouch",
+          "result": "escaped"
+        },
+        {
+          "player": "p07",
+          "item": "Mechanic's Toolbox",
+          "addons": [],
+          "perks": [
+            "결정적인 일격",
+            "자가 치료",
+            "불굴",
+            "빌려온 시간"
+          ],
+          "offering": "Charred Wedding Photograph",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 4,
+      "killerTeam": "A",
+      "map": "오토헤이븐 차량보관소 - 정비소",
+      "killer": {
+        "player": "p08",
+        "character": "닥터",
+        "perks": [
+          "불협화음",
+          "고통의 흔적",
+          "강타!",
+          "감시"
+        ],
+        "addons": [
+          "Iridescent King",
+          "Mouldy Electrode"
+        ],
+        "offering": "Shroud of Separation"
+      },
+      "survivors": [
+        {
+          "player": "p01",
+          "item": "Engineer's Toolbox",
+          "addons": [],
+          "perks": [
+            "자가 치료",
+            "어두운 감각",
+            "희망",
+            "기회의 창"
+          ],
+          "offering": "Charred Wedding Photograph",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p02",
+          "item": "Alex's Toolbox",
+          "addons": [
+            "Protective Gloves",
+            "Socket Swivels"
+          ],
+          "perks": [
+            "굳건한 의지",
+            "자가 치료",
+            "희망",
+            "결정적인 일격"
+          ],
+          "offering": "Fresh Bog Laurel",
+          "result": "escaped"
+        },
+        {
+          "player": "p03",
+          "item": "Dull Key",
+          "addons": [
+            "Milky Glass",
+            "Gold Token"
+          ],
+          "perks": [
+            "빌려온 시간",
+            "결정적인 일격",
+            "기회의 창",
+            "불굴"
+          ],
+          "offering": "Charred Wedding Photograph",
+          "result": "escaped"
+        },
+        {
+          "player": "p04",
+          "item": "Annotated Map",
+          "addons": [],
+          "perks": [
+            "빌려온 시간",
+            "유대감",
+            "죽기살기",
+            "결정적인 일격"
+          ],
+          "offering": "Airlock Doors",
+          "result": "escaped"
+        }
+      ]
+    },
+    {
+      "match": "2026-11-28-1",
+      "set": 4,
+      "killerTeam": "B",
+      "map": "붉은 숲 - 정화의 사원",
+      "killer": {
+        "player": "p03",
+        "character": "헌트리스",
+        "perks": [
+          "주술: 파멸",
+          "부정한 개입",
+          "꺼져 가는 빛",
+          "주술: 불멸"
+        ],
+        "addons": [
+          "Manna Grass Braid",
+          "Iridescent Head"
+        ],
+        "offering": "Crow's Eye"
+      },
+      "survivors": [
+        {
+          "player": "p10",
+          "item": "Scribbled Map",
+          "addons": [
+            "Glowing Ink"
+          ],
+          "perks": [
+            "기회의 창",
+            "유대감",
+            "결정적인 일격",
+            "동료애"
+          ],
+          "offering": "Fresh Bog Laurel",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p09",
+          "item": "Alex's Toolbox",
+          "addons": [
+            "Spring Clamp",
+            "Grip Wrench"
+          ],
+          "perks": [
+            "굳건한 의지",
+            "데자뷰",
+            "죽기살기",
+            "불굴"
+          ],
+          "offering": "Sealed Envelope",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p08",
+          "item": "Worn-Out Tools",
+          "addons": [
+            "Protective Gloves"
+          ],
+          "perks": [
+            "자가 치료",
+            "동료애",
+            "불굴",
+            "전력 질주"
+          ],
+          "offering": "Shrike Wreath",
+          "result": "sacrificed"
+        },
+        {
+          "player": "p07",
+          "item": "Dull Key",
+          "addons": [],
+          "perks": [
+            "어두운 감각",
+            "동료애",
+            "불굴",
+            "자가 치료"
+          ],
+          "offering": "Fuming Welcome Sign",
+          "result": "escaped"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+name: GitHub Pages 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 데이터 파일 형식 확인
+        run: node -e "JSON.parse(require('fs').readFileSync('data/site-data.enc.json','utf8')); JSON.parse(require('fs').readFileSync('data/catalog.json','utf8'))"
+      - name: 사이트 파일만 모으기
+        run: |
+          mkdir _site
+          cp -r index.html assets icons _site/
+          mkdir _site/data
+          cp data/site-data.enc.json data/catalog.json _site/data/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

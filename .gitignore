@@ -1,3 +1,6 @@
 data/raw/
 node_modules/
 .DS_Store
+__pycache__/
+tools/catalog/*.lua
+tools/catalog/catalog_en*.json
