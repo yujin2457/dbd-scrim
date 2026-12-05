@@ -219,8 +219,6 @@ function gameView(g, m) {
         ${isSimple(g) ? '' : `<div class="g-loadout">
           <span class="grp">${icons('killerPerks', g.killer.perks, 'perk', 4)}</span>
           <span class="sep"></span>
-          <span class="grp">${icon('offerings', g.killer.offering, 'offering')}</span>
-          <span class="sep"></span>
           <span class="grp">${icons('killerAddons', g.killer.addons, 'square', 2)}</span>
         </div>`}
       </div>
@@ -231,7 +229,7 @@ function gameView(g, m) {
       <div class="g-surv-name">${playerLink(s.player)}</div>
       <div class="g-result" title="${RESULT_LABEL[s.result] ?? ''}">${s.result === 'escaped' ? RUN : SKULL}<span>${RESULT_LABEL[s.result] ?? esc(s.result)}</span></div>
       <div class="g-perks">${icons('survivorPerks', s.perks, 'perk', 4)}</div>
-      <div class="g-items">${icon('items', s.item, 'square')}${icons('itemAddons', s.addons, 'square small', 2)}${icon('offerings', s.offering, 'offering small')}</div>
+      <div class="g-items">${icon('items', s.item, 'square')}${icons('itemAddons', s.addons, 'square small', 2)}</div>
     </div>`).join('')}</div>`}
     <div class="g-map">
       ${mapEntry?.icon ? `<img src="${esc(mapEntry.icon)}" alt="" loading="lazy">` : '<div class="g-map-blank"></div>'}
