@@ -181,6 +181,10 @@ function simpleGameView(g) {
       <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
     </div>
     <div class="gs-kills"><b>${k}</b><span>킬</span></div>
+    ${g.killer.perks.length || g.killer.addons.length ? `<div class="gs-loadout">
+      ${g.killer.perks.map((n) => icon('killerPerks', n, 'perk')).join('')}
+      ${g.killer.addons.length ? '<span class="gs-sep"></span>' + g.killer.addons.map((n) => icon('killerAddons', n, 'square')).join('') : ''}
+    </div>` : ''}
   </div>`;
 }
 
@@ -317,7 +321,7 @@ function viewKiller(name) {
   if (!s.games) return `<p>${esc(name)} 기록이 없습니다. <a href="#/perks/killer">킬러 목록으로</a></p>`;
   const tile = (label, v) => `<div class="tile"><div class="label">${label}</div><div class="big">${v}</div></div>`;
   const simpleNote = s.detailedGames < s.games
-    ? `<p class="muted">퍽·애드온 통계는 결과창으로 기록한 ${s.detailedGames}판만 셉니다. (간단 기록 ${s.games - s.detailedGames}판 제외)</p>` : '';
+    ? `<p class="muted">퍽·애드온 통계는 퍽·애드온이 기록된 ${s.detailedGames}판만 셉니다. (기록 없는 ${s.games - s.detailedGames}판 제외)</p>` : '';
   return `<p><a href="#/perks/killer">← 킬러 목록</a></p>
   <div class="killer-hero">
     ${icon('killers', name, 'portrait hero')}

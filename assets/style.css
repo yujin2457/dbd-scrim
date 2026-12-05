@@ -213,7 +213,7 @@ tbody tr:hover { background: var(--panel); }
 
 /* 간단 기록 게임: 세트마다 양 팀 킬러를 나란히 */
 .simple-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
-.game-simple { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 10px; }
+.game-simple { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 10px; }
 .game-simple.kt-A { background: linear-gradient(90deg, #13294a, #0c1626); border: 1px solid #2c5590; }
 .game-simple.kt-B { background: linear-gradient(90deg, #4a2a0c, #26180b); border: 1px solid #8a5a22; }
 .ico-img.portrait.mid, .ico-text.portrait.mid { width: 64px; height: 78px; }
@@ -279,3 +279,5 @@ tbody tr:hover { background: var(--panel); }
   .killer-hero { flex-direction: column; align-items: flex-start; }
   .ico.portrait.hero { width: 140px; height: 171px; }
 }
+.gs-loadout { flex-basis: 100%; display: flex; align-items: center; gap: 6px; padding-left: 4px; }
+.gs-sep { width: 1px; height: 28px; background: #ffffff33; margin: 0 6px; }
