@@ -132,3 +132,36 @@ export function killerCharStats(data) {
     .map((e) => ({ ...e, pickRate: rate(e.games, total), killRate: rate(e.kills, e.games * SURVIVORS_PER_GAME) }))
     .sort((a, b) => b.games - a.games || a.name.localeCompare(b.name, 'ko'));
 }
+
+// 킬러 한 명의 자세한 통계 (퍽·애드온은 결과창으로 기록한 게임만)
+export function killerDetailStats(data, name) {
+  const all = data.games.filter((g) => g.killer.character === name);
+  const detailed = all.filter((g) => !isSimple(g));
+  const kills = all.reduce((s, g) => s + killsOf(g), 0);
+  const byPlayer = {};
+  for (const g of all) {
+    const e = (byPlayer[g.killer.player] ??= { player: g.killer.player, games: 0, kills: 0 });
+    e.games++; e.kills += killsOf(g);
+  }
+  const table = (key) => {
+    const map = {};
+    for (const g of detailed) {
+      for (const n of new Set(g.killer[key])) {
+        const e = (map[n] ??= { name: n, uses: 0, kills: 0 });
+        e.uses++; e.kills += killsOf(g);
+      }
+    }
+    return Object.values(map)
+      .map((e) => ({ ...e, pickRate: rate(e.uses, detailed.length), killRate: rate(e.kills, e.uses * SURVIVORS_PER_GAME) }))
+      .sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name, 'ko'));
+  };
+  return {
+    name, games: all.length, detailedGames: detailed.length, kills,
+    pickRate: rate(all.length, data.games.length),
+    killRate: rate(kills, all.length * SURVIVORS_PER_GAME),
+    avgKills: rate(kills, all.length),
+    players: Object.values(byPlayer).sort((a, b) => b.games - a.games),
+    perks: table('perks'),
+    addons: table('addons'),
+  };
+}

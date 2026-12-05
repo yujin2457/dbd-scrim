@@ -1,6 +1,6 @@
 import { decryptJson } from './crypto.js';
 import {
-  matchResult, playerStats, killerPerkStats, killerCharStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
+  matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
 } from './stats.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
@@ -96,11 +96,14 @@ function route() {
   else if (page === 'player' && players.has(arg)) html = viewPlayer(arg);
   else if (page === 'perks' && arg === 'killer') html = viewKillerPerks();
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
+  else if (page === 'killer' && arg) html = viewKiller(arg);
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
   for (const a of document.querySelectorAll('#nav a')) {
-    a.classList.toggle('on', a.getAttribute('href') === '#/' + (page ?? '') + (arg && page === 'perks' ? '/' + arg : ''));
+    const href = a.getAttribute('href');
+    a.classList.toggle('on', href === '#/' + (page ?? '') + (arg && page === 'perks' ? '/' + arg : '')
+      || (page === 'killer' && href === '#/perks/killer'));
   }
   app.querySelectorAll('table.sortable').forEach(makeSortable);
   window.scrollTo(0, 0);
@@ -289,12 +292,53 @@ function viewKillerPerks() {
   ${chars.length ? `<div class="scroll"><table class="sortable">
     <thead><tr><th>킬러</th><th class="n">판수</th><th class="n">픽률</th><th class="n">킬률</th></tr></thead>
     <tbody>${chars.map((r) => `<tr>
-      <td class="with-ico">${icon('killers', r.name, 'portrait small')}<span>${esc(r.name)}</span></td>
+      <td class="with-ico">${icon('killers', r.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(r.name)}">${esc(r.name)}</a></td>
       <td class="n">${r.games}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
       <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.games)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
   </table></div>` : '<p class="muted">기록 없음</p>'}
   <h2>킬러 퍽 통계</h2>
   ${perkTable(rows, 'killerPerks', '킬률', 'killRate', '채용 게임')}`;
+}
+
+// 킬러 한 명 자세히: 큰 초상화 + 요약 + 플레이어별 + 퍽/애드온 채용률·킬률
+function useTable(rows, kind, label, shape) {
+  if (!rows.length) return `<p class="muted">아직 ${label}이 기록된 게임이 없습니다.</p>`;
+  return `<div class="scroll"><table class="sortable">
+    <thead><tr><th>${label}</th><th class="n">채용 게임</th><th class="n">채용률</th><th class="n">킬률</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr>
+      <td class="with-ico">${icon(kind, r.name, shape)}<span>${esc(r.name)}</span></td>
+      <td class="n">${r.uses}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
+      <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.uses)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function viewKiller(name) {
+  const s = killerDetailStats(data, name);
+  if (!s.games) return `<p>${esc(name)} 기록이 없습니다. <a href="#/perks/killer">킬러 목록으로</a></p>`;
+  const tile = (label, v) => `<div class="tile"><div class="label">${label}</div><div class="big">${v}</div></div>`;
+  const simpleNote = s.detailedGames < s.games
+    ? `<p class="muted">퍽·애드온 통계는 결과창으로 기록한 ${s.detailedGames}판만 셉니다. (간단 기록 ${s.games - s.detailedGames}판 제외)</p>` : '';
+  return `<p><a href="#/perks/killer">← 킬러 목록</a></p>
+  <div class="killer-hero">
+    ${icon('killers', name, 'portrait hero')}
+    <div class="kh-info">
+      <h1>${esc(name)}</h1>
+      <div class="stat-tiles kh-tiles">
+        ${tile('판수', s.games)}${tile('픽률', pct(s.pickRate))}${tile('킬률', pct(s.killRate))}
+        ${tile('평균 킬', s.avgKills.toFixed(2))}
+      </div>
+    </div>
+  </div>
+  <h2>플레이어별</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th>플레이어</th><th class="n">판수</th><th class="n">킬</th><th class="n">킬률</th></tr></thead>
+    <tbody>${s.players.map((p) => `<tr><td>${playerLink(p.player)}</td><td class="n">${p.games}</td><td class="n">${p.kills}</td>
+      <td class="n">${pct(p.kills / (p.games * 4))}</td></tr>`).join('')}</tbody>
+  </table></div>
+  <h2>애드온</h2>${simpleNote}
+  ${useTable(s.addons, 'killerAddons', '애드온', 'square')}
+  <h2>퍽</h2>
+  ${useTable(s.perks, 'killerPerks', '퍽', 'perk')}`;
 }
 
 function viewSurvivorPerks() {
