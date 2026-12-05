@@ -180,6 +180,7 @@ function simpleGameView(g) {
       <div class="g-char">${esc(g.killer.character)}</div>
       <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
     </div>
+    <div class="gs-skulls">${[0, 1, 2, 3].map((i) => `<i class="sk${i < k ? ' on' : ''}">${SKULL}</i>`).join('')}</div>
     <div class="gs-kills"><b>${k}</b><span>킬</span></div>
     ${g.killer.perks.length || g.killer.addons.length ? `<div class="gs-loadout">
       ${g.killer.perks.map((n) => icon('killerPerks', n, 'perk')).join('')}
