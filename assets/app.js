@@ -122,8 +122,8 @@ function sbRow(t, pid, g, cold) {
   const skulls = [0, 1, 2, 3].map((i) => `<i class="sk${k != null && i < k ? ' on' : ''}">${SKULL}</i>`).join('');
   return `<div class="sb-row">
     ${g ? icon('killers', g.killer.character, 'portrait sb') : '<span class="ico ico-empty portrait sb"></span>'}
-    <div class="sb-name">${playerLink(pid)}<small>${g ? esc(g.killer.character) : cold ? '콜드 게임' : '아직 안 함'}</small></div>
-    <div class="sb-skulls">${skulls}</div>
+    <div class="sb-name">${playerLink(pid)}<small>${g ? esc(g.killer.character) : cold ? '' : '아직 안 함'}</small></div>
+    ${!g && cold ? '<div class="sb-skulls sb-cold">콜드 게임</div>' : `<div class="sb-skulls">${skulls}</div>`}
     <b class="sb-k">${k ?? '-'}</b>
   </div>`;
 }
