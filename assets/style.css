@@ -175,8 +175,8 @@ details[open] > summary { color: var(--text); }
 .ico-img.portrait.small { width: 28px; height: 28px; }
 .ico-img.offering { border-radius: 50% 50% 8px 8px; }
 .ico-img.r1 { background: #4a3828; border-color: #8a6a48; }   /* 일반 */
-.ico-img.r2 { background: #4a4420; border-color: #b0a040; }   /* 비일반 */
-.ico-img.r3 { background: #1f4228; border-color: #4a9a5a; }   /* 희귀 */
+.ico-img.r2 { background: #1f4228; border-color: #4a9a5a; }   /* 비일반 (초록) */
+.ico-img.r3 { background: #1c3550; border-color: #4a86c8; }   /* 희귀 (파랑) */
 .ico-img.r4 { background: #3a2550; border-color: #8a5ab8; }   /* 매우 희귀 */
 .ico-img.r5 { background: #5a1a28; border-color: #d04060; }   /* 극희귀 */
 .ico-img.r8, .ico-img.r9 { background: #4a3a10; border-color: #d0a020; } /* 이벤트 */
