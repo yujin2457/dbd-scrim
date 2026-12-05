@@ -117,12 +117,12 @@ function viewMatches() {
 }
 
 // 점수판 한 줄: 킬러 초상화 | 이름 | 해골 4칸 + 킬 수 (B팀은 좌우 반전)
-function sbRow(t, pid, g) {
+function sbRow(t, pid, g, cold) {
   const k = g ? killsOf(g) : null;
   const skulls = [0, 1, 2, 3].map((i) => `<i class="sk${k != null && i < k ? ' on' : ''}">${SKULL}</i>`).join('');
   return `<div class="sb-row">
     ${g ? icon('killers', g.killer.character, 'portrait sb') : '<span class="ico ico-empty portrait sb"></span>'}
-    <div class="sb-name">${playerLink(pid)}<small>${g ? esc(g.killer.character) : '아직 안 함'}</small></div>
+    <div class="sb-name">${playerLink(pid)}<small>${g ? esc(g.killer.character) : cold ? '콜드 게임' : '아직 안 함'}</small></div>
     <div class="sb-skulls">${skulls}</div>
     <b class="sb-k">${k ?? '-'}</b>
   </div>`;
@@ -136,7 +136,7 @@ function matchCard(m, open) {
     const order = r.games.filter((g) => g.killerTeam === t).sort((a, b) => a.set - b.set);
     const done = order.map((g) => g.killer.player);
     const rows = [...order.map((g) => sbRow(t, g.killer.player, g)),
-      ...m.teams[t].filter((p) => !done.includes(p)).map((p) => sbRow(t, p, null))];
+      ...m.teams[t].filter((p) => !done.includes(p)).map((p) => sbRow(t, p, null, r.cold))];
     return `<div class="sb-col sb-${t}${r.winner === t ? ' win' : ''}">
       <div class="sb-title">${teamName(t)}${t === 'A' ? ' <span class="sb-first">선공</span>' : ''}</div>
       ${rows.join('')}
