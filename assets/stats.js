@@ -80,7 +80,7 @@ export function playerStats(data, playerId) {
       for (const p of sv.perks) s.survivorPerks[p] = (s.survivorPerks[p] ?? 0) + 1;
     }
   }
-  s.winRate = rate(s.wins, s.matches); // 무승부는 승으로 세지 않는다
+  s.winRate = rate(s.wins, s.wins + s.losses); // 무승부는 승률 계산에서 뺀다
   s.killRate = rate(s.kills, s.killerGames * SURVIVORS_PER_GAME);
   s.escapeRate = rate(s.escapes, s.survivorGames);
   return s;
