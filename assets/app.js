@@ -267,7 +267,7 @@ function viewPlayer(id) {
   </div>
   <h2>사용한 킬러</h2>
   ${killers.length ? `<table><thead><tr><th>킬러</th><th class="n">판</th><th class="n">킬</th><th class="n">킬률</th></tr></thead><tbody>
-    ${killers.map(([name, c]) => `<tr><td class="with-ico">${icon('killers', name, 'portrait small')}${esc(name)}</td><td class="n">${c.games}</td><td class="n">${c.kills}</td><td class="n">${pct(c.kills / (c.games * 4))}</td></tr>`).join('')}
+    ${killers.map(([name, c]) => `<tr><td><div class="with-ico">${icon('killers', name, 'portrait small')}${esc(name)}</div></td><td class="n">${c.games}</td><td class="n">${c.kills}</td><td class="n">${pct(c.kills / (c.games * 4))}</td></tr>`).join('')}
   </tbody></table>` : '<p class="muted">기록 없음</p>'}
   <div class="two-col">
     <div><h2>자주 쓴 킬러 퍽</h2>${topList(s.killerPerks, 'killerPerks')}</div>
@@ -283,7 +283,7 @@ function perkTable(rows, kind, rateLabel, rateKey, countLabel) {
   return `<div class="scroll"><table class="sortable">
     <thead><tr><th>퍽</th><th class="n">${countLabel}</th><th class="n">채용률</th><th class="n">${rateLabel}</th></tr></thead>
     <tbody>${rows.map((r) => `<tr>
-      <td class="with-ico">${icon(kind, r.name, 'perk')}<span>${esc(r.name)}</span></td>
+      <td><div class="with-ico">${icon(kind, r.name, 'perk')}<span>${esc(r.name)}</span></div></td>
       <td class="n">${r.uses}</td><td class="n" data-v="${r.pickRate}">${pct(r.pickRate)}</td>
       <td class="n" data-v="${r[rateKey] ?? -1}"><span${low(r.uses)}>${pct(r[rateKey])}</span></td></tr>`).join('')}</tbody>
   </table></div>`;
@@ -298,7 +298,7 @@ function viewKillerPerks() {
   ${chars.length ? `<div class="scroll"><table class="sortable">
     <thead><tr><th>킬러</th><th class="n">판수</th><th class="n">픽률</th><th class="n">킬률</th></tr></thead>
     <tbody>${chars.map((r) => `<tr>
-      <td class="with-ico">${icon('killers', r.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(r.name)}">${esc(r.name)}</a></td>
+      <td><div class="with-ico">${icon('killers', r.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(r.name)}">${esc(r.name)}</a></div></td>
       <td class="n">${r.games}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
       <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.games)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
   </table></div>` : '<p class="muted">기록 없음</p>'}
@@ -314,7 +314,7 @@ function useTable(rows, kind, label, shape) {
   return `<div class="scroll"><table class="sortable">
     <thead><tr><th>${label}</th><th class="n">채용 게임</th><th class="n">채용률</th><th class="n">킬률</th></tr></thead>
     <tbody>${rows.map((r) => `<tr>
-      <td class="with-ico">${icon(kind, r.name, shape)}<span>${esc(r.name)}</span></td>
+      <td><div class="with-ico">${icon(kind, r.name, shape)}<span>${esc(r.name)}</span></div></td>
       <td class="n">${r.uses}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
       <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.uses)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
   </table></div>`;
