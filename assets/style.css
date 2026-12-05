@@ -221,6 +221,9 @@ tbody tr:hover { background: var(--panel); }
 .gs-info { flex: 1; min-width: 0; }
 .gs-info .g-char { font-size: 19px; }
 .gs-info .g-player { font-size: 16px; margin-top: 4px; }
+.gs-skulls { display: flex; gap: 4px; margin-left: auto; }
+.gs-skulls .sk { width: 30px; height: 30px; color: #ffffff2e; }
+.gs-skulls .sk.on { color: #f2f2f2; }
 .gs-kills { display: flex; align-items: baseline; gap: 4px; }
 .gs-kills b { font-size: 44px; line-height: 1; color: #fff; }
 .gs-kills span { font-size: 16px; color: #ddd; }
