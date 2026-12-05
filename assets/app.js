@@ -110,7 +110,7 @@ function route() {
 function viewMatches() {
   const ms = [...data.matches].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   if (!ms.length) return '<p>아직 기록된 내전이 없습니다.</p>';
-  return `<h1>경기 기록</h1>` + ms.map((m, i) => matchCard(m, i === 0)).join('');
+  return `<h1>경기 기록</h1>` + ms.map((m) => matchCard(m, false)).join('');
 }
 
 // 점수판 한 줄: 킬러 초상화 | 이름 | 해골 4칸 + 킬 수 (B팀은 좌우 반전)
