@@ -37,7 +37,7 @@ export function matchResult(data, match) {
   const score = { A: 0, B: 0 };
   for (const g of games) score[g.killerTeam] += killsOf(g);
   const winner = score.A > score.B ? 'A' : score.B > score.A ? 'B' : null;
-  return { games, score, winner, complete: games.length === 8 };
+  return { games, score, winner, complete: games.length === 8 || !!match.cold, cold: !!match.cold && games.length < 8 };
 }
 
 export function teamOf(match, playerId) {
