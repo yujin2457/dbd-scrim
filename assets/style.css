@@ -265,3 +265,17 @@ tbody tr:hover { background: var(--panel); }
   .sb-mid { order: -1; }
   .sb-B .sb-title { justify-content: flex-start; }
 }
+
+/* 킬러 상세 */
+.killer-hero { display: flex; gap: 24px; align-items: center; margin: 8px 0 20px; }
+.ico.portrait.hero { width: 180px; height: 220px; border-radius: 12px; }
+.ico-img.portrait.hero img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.kh-info { flex: 1; min-width: 0; }
+.kh-info h1 { font-size: 34px; margin: 0 0 12px; }
+.kh-tiles { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.kh-tiles .big { font-size: 28px; }
+.with-ico a { color: var(--text); font-weight: 600; }
+@media (max-width: 700px) {
+  .killer-hero { flex-direction: column; align-items: flex-start; }
+  .ico.portrait.hero { width: 140px; height: 171px; }
+}
