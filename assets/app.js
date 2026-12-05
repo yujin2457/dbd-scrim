@@ -293,7 +293,7 @@ function viewKillerPerks() {
   const rows = killerPerkStats(data);
   const chars = killerCharStats(data);
   return `<h1>킬러</h1>
-  <div class="two-col"><section>
+  <div class="split-col"><section>
   <h2>킬러별 통계</h2>
   ${chars.length ? `<div class="scroll"><table class="sortable">
     <thead><tr><th>킬러</th><th class="n">판수</th><th class="n">픽률</th><th class="n">킬률</th></tr></thead>
