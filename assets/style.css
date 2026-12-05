@@ -284,3 +284,8 @@ tbody tr:hover { background: var(--panel); }
 }
 .gs-loadout { flex-basis: 100%; display: flex; align-items: center; gap: 6px; padding-left: 4px; }
 .gs-sep { width: 1px; height: 28px; background: #ffffff33; margin: 0 6px; }
+
+/* 두 칸 배치 (킬러 탭: 킬러별 통계 | 킬러 퍽 통계) */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.two-col > section { min-width: 0; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }

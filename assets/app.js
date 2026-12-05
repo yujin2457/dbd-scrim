@@ -293,6 +293,7 @@ function viewKillerPerks() {
   const rows = killerPerkStats(data);
   const chars = killerCharStats(data);
   return `<h1>킬러</h1>
+  <div class="two-col"><section>
   <h2>킬러별 통계</h2>
   ${chars.length ? `<div class="scroll"><table class="sortable">
     <thead><tr><th>킬러</th><th class="n">판수</th><th class="n">픽률</th><th class="n">킬률</th></tr></thead>
@@ -301,8 +302,10 @@ function viewKillerPerks() {
       <td class="n">${r.games}</td><td class="n" data-v="${r.pickRate ?? -1}">${pct(r.pickRate)}</td>
       <td class="n" data-v="${r.killRate ?? -1}"><span${low(r.games)}>${pct(r.killRate)}</span></td></tr>`).join('')}</tbody>
   </table></div>` : '<p class="muted">기록 없음</p>'}
+  </section><section>
   <h2>킬러 퍽 통계</h2>
-  ${perkTable(rows, 'killerPerks', '킬률', 'killRate', '채용 게임')}`;
+  ${perkTable(rows, 'killerPerks', '킬률', 'killRate', '채용 게임')}
+  </section></div>`;
 }
 
 // 킬러 한 명 자세히: 큰 초상화 + 요약 + 플레이어별 + 퍽/애드온 채용률·킬률
