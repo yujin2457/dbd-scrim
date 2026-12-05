@@ -113,20 +113,51 @@ function viewMatches() {
   return `<h1>경기 기록</h1>` + ms.map((m, i) => matchCard(m, i === 0)).join('');
 }
 
+// 점수판 한 줄: 킬러 초상화 | 이름 | 해골 4칸 + 킬 수 (B팀은 좌우 반전)
+function sbRow(t, pid, g) {
+  const k = g ? killsOf(g) : null;
+  const skulls = [0, 1, 2, 3].map((i) => `<i class="sk${k != null && i < k ? ' on' : ''}">${SKULL}</i>`).join('');
+  return `<div class="sb-row">
+    ${g ? icon('killers', g.killer.character, 'portrait sb') : '<span class="ico ico-empty portrait sb"></span>'}
+    <div class="sb-name">${playerLink(pid)}<small>${g ? esc(g.killer.character) : '아직 안 함'}</small></div>
+    <div class="sb-skulls">${skulls}</div>
+    <b class="sb-k">${k ?? '-'}</b>
+  </div>`;
+}
+
 function matchCard(m, open) {
   const r = matchResult(data, m);
-  const team = (t) => `<div class="team ${r.winner === t ? 'win' : ''}">
-      <div class="team-head"><span class="tag t${t}">${t}팀</span><b class="score">${r.score[t]}</b>${r.winner === t ? '<span class="badge win">승리</span>' : ''}</div>
-      <div class="members">${m.teams[t].map(playerLink).join(', ')}</div></div>`;
+  const teamName = (t) => esc(m.names?.[t] || `${t}팀`);
+  const col = (t) => {
+    // 세트 순서대로: 이 팀이 킬러였던 게임의 순서로 줄을 세운다
+    const order = r.games.filter((g) => g.killerTeam === t).sort((a, b) => a.set - b.set);
+    const done = order.map((g) => g.killer.player);
+    const rows = [...order.map((g) => sbRow(t, g.killer.player, g)),
+      ...m.teams[t].filter((p) => !done.includes(p)).map((p) => sbRow(t, p, null))];
+    return `<div class="sb-col sb-${t}${r.winner === t ? ' win' : ''}">
+      <div class="sb-title">${teamName(t)}${t === 'A' ? ' <span class="sb-first">선공</span>' : ''}</div>
+      ${rows.join('')}
+    </div>`;
+  };
+  const result = !r.complete ? `진행 중 ${r.games.length}/8`
+    : r.winner ? `<span class="t${r.winner}">${teamName(r.winner)}</span> 승리` : '무승부';
   const sets = [1, 2, 3, 4].map((s) => {
     const gs = r.games.filter((g) => g.set === s);
     if (!gs.length) return '';
-    return `<section class="set"><h3>${s}세트</h3>${gs.map((g) => gameView(g, m)).join('')}</section>`;
+    const simple = gs.every(isSimple);
+    return `<section class="set${simple ? ' set-simple' : ''}"><h3>${s}세트</h3>${simple ? `<div class="simple-row">${gs.map(simpleGameView).join('')}</div>` : gs.map((g) => gameView(g, m)).join('')}</section>`;
   }).join('');
   return `<article class="match">
     <header class="match-head">
-      <div class="date">${esc(m.date)}${r.complete ? '' : ' <span class="badge">진행 중 ' + r.games.length + '/8</span>'}</div>
-      <div class="teams">${team('A')}<div class="vs">${r.winner ? 'vs' : '<span class="badge draw">무승부</span>'}</div>${team('B')}</div>
+      <div class="date">${esc(m.date)}</div>
+      <div class="sb">
+        ${col('A')}
+        <div class="sb-mid">
+          <div class="sb-score"><b class="${r.winner === 'A' ? 'w' : ''}">${r.score.A}</b><span>vs</span><b class="${r.winner === 'B' ? 'w' : ''}">${r.score.B}</b></div>
+          <div class="sb-result">${result}</div>
+        </div>
+        ${col('B')}
+      </div>
     </header>
     <details${open ? ' open' : ''}><summary>게임 ${r.games.length}판 자세히</summary>${sets}</details>
   </article>`;
@@ -136,6 +167,19 @@ function matchCard(m, open) {
 const KILLER_TITLE = ['엔티티가 굶주린다', '잔혹한 살인마', '잔혹한 살인마', '잔인한 살인마', '무자비한 살인마'];
 const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.3 4.6 3 5.8V19c0 .6.4 1 1 1h1.5v-2h1.5v2h3v-2H15v2h1.5c.6 0 1-.4 1-1v-3c1.7-1.2 3-3.1 3-5.8C20.5 5.6 17 2 12 2zm-3.3 11.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6.6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>';
 const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6A2 2 0 0 0 12 6c-.3 0-.5 0-.8.1L6 8.3V13h2V9.6l1.8-.7z"/></svg>';
+
+// 간단 기록 게임: 킬러와 킬 수만 크게
+function simpleGameView(g) {
+  const k = killsOf(g);
+  return `<div class="game-simple kt-${g.killerTeam}">
+    ${icon('killers', g.killer.character, 'portrait mid')}
+    <div class="gs-info">
+      <div class="g-char">${esc(g.killer.character)}</div>
+      <div class="g-player"><span class="tag t${g.killerTeam}">${g.killerTeam}팀</span> ${playerLink(g.killer.player)}</div>
+    </div>
+    <div class="gs-kills"><b>${k}</b><span>킬</span></div>
+  </div>`;
+}
 
 function gameView(g, m) {
   const k = killsOf(g);
@@ -207,7 +251,7 @@ function viewPlayer(id) {
   const killers = Object.entries(s.byKiller).sort((a, b) => b[1].games - a[1].games);
   const ms = data.matches.filter((m) => teamOf(m, id)).sort((a, b) => b.date.localeCompare(a.date));
   return `<h1>${esc(p.name)}</h1>
-  <p class="muted small">스팀 아이디: ${p.steamIds.map(esc).join(', ')}</p>
+  ${p.steamIds.length ? `<p class="muted small">스팀 아이디: ${p.steamIds.map(esc).join(', ')}</p>` : ''}
   <div class="stat-tiles">
     <div class="tile"><div class="label">승률</div><div class="big">${pct(s.winRate)}</div><div class="muted small">${s.matches}전 ${s.wins}승 ${s.draws}무 ${s.losses}패</div></div>
     <div class="tile"><div class="label">킬러 킬률</div><div class="big">${pct(s.killRate)}</div><div class="muted small">${s.killerGames}판 ${s.kills}킬</div></div>
