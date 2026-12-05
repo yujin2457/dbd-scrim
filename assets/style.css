@@ -286,12 +286,7 @@ tbody tr:hover { background: var(--panel); }
 .gs-sep { width: 1px; height: 28px; background: #ffffff33; margin: 0 6px; }
 
 /* 좌우 배치 (킬러 탭: 킬러별 통계 | 킬러 퍽 통계) */
-.split-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0; align-items: stretch; }
+.split-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .split-col > section { min-width: 0; }
-.split-col > section:first-child { padding-right: 28px; border-right: 3px solid #4a4a56; }
-.split-col > section:last-child { padding-left: 28px; }
-@media (max-width: 900px) {
-  .split-col { grid-template-columns: 1fr; }
-  .split-col > section:first-child { padding-right: 0; border-right: 0; }
-  .split-col > section:last-child { padding-left: 0; }
-}
+@media (max-width: 900px) { .split-col { grid-template-columns: 1fr; } }
+
