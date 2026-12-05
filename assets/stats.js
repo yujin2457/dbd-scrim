@@ -19,6 +19,8 @@ export function normalize(data) {
   }
   return data;
 }
+// 킬러 퍽·애드온이 기록된 게임 (간단 기록이라도 퍽·애드온만 따로 적을 수 있음)
+export const hasKillerLoadout = (game) => game.killer.perks.length > 0 || game.killer.addons.length > 0;
 export const escapesOf = (game) => game.survivors.filter(isEscaped).length;
 
 export const rate = (num, den) => (den > 0 ? num / den : null);
@@ -86,7 +88,7 @@ export function playerStats(data, playerId) {
 
 // 킬러 퍽: 채용률 = 낀 게임 수 / 전체 게임 수, 킬률 = 낀 게임 킬 합 / (낀 게임 수 × 4)
 export function killerPerkStats(data) {
-  const total = data.games.filter((g) => !isSimple(g)).length;
+  const total = data.games.filter(hasKillerLoadout).length;
   const map = {};
   for (const g of data.games) {
     const k = killsOf(g);
@@ -136,7 +138,7 @@ export function killerCharStats(data) {
 // 킬러 한 명의 자세한 통계 (퍽·애드온은 결과창으로 기록한 게임만)
 export function killerDetailStats(data, name) {
   const all = data.games.filter((g) => g.killer.character === name);
-  const detailed = all.filter((g) => !isSimple(g));
+  const detailed = all.filter(hasKillerLoadout);
   const kills = all.reduce((s, g) => s + killsOf(g), 0);
   const byPlayer = {};
   for (const g of all) {
