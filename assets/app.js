@@ -1,6 +1,6 @@
 import { decryptJson } from './crypto.js';
 import {
-  matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple,
+  matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
@@ -128,15 +128,21 @@ function sbRow(t, pid, g, cold) {
   </div>`;
 }
 
+// 점수판 순서: 킬러를 한 세트 순서대로, 아직 안 한 사람은 그 뒤에
+function teamOrder(m, games, t) {
+  const done = games.filter((g) => g.killerTeam === t).sort((a, b) => a.set - b.set).map((g) => g.killer.player);
+  return [...done, ...m.teams[t].filter((p) => !done.includes(p))];
+}
+
 function matchCard(m, open) {
   const r = matchResult(data, m);
   const teamName = (t) => esc(m.names?.[t] || `${t}팀`);
   const col = (t) => {
     // 세트 순서대로: 이 팀이 킬러였던 게임의 순서로 줄을 세운다
-    const order = r.games.filter((g) => g.killerTeam === t).sort((a, b) => a.set - b.set);
-    const done = order.map((g) => g.killer.player);
-    const rows = [...order.map((g) => sbRow(t, g.killer.player, g)),
-      ...m.teams[t].filter((p) => !done.includes(p)).map((p) => sbRow(t, p, null, r.cold))];
+    const rows = teamOrder(m, r.games, t).map((p) => {
+      const g = r.games.find((x) => x.killerTeam === t && x.killer.player === p);
+      return g ? sbRow(t, p, g) : sbRow(t, p, null, r.cold);
+    });
     return `<div class="sb-col sb-${t}${r.winner === t ? ' win' : ''}">
       <div class="sb-title">${teamName(t)}${t === 'A' ? ' <span class="sb-first">선공</span>' : ''}</div>
       ${rows.join('')}
@@ -189,6 +195,14 @@ function simpleGameView(g) {
   </div>`;
 }
 
+function sortedSurvivors(g, m) {
+  if (!m) return g.survivors;
+  const t = g.killerTeam === 'A' ? 'B' : 'A';
+  const order = teamOrder(m, gamesOfMatch(data, m.id), t);
+  const idx = (p) => { const i = order.indexOf(p); return i < 0 ? 99 : i; };
+  return [...g.survivors].sort((a, b) => idx(a.player) - idx(b.player));
+}
+
 function gameView(g, m) {
   const k = killsOf(g);
   const mapEntry = lookup('maps', g.map);
@@ -213,7 +227,7 @@ function gameView(g, m) {
     </div>
     ${isSimple(g)
       ? '<div class="g-survivors g-simple"><p class="muted small">이 게임은 킬 수만 기록되어 있어요. 생존자별 결과와 퍽은 기록이 없습니다.</p></div>'
-      : `<div class="g-survivors">${g.survivors.map((s) => `<div class="g-surv ${s.result}">
+      : `<div class="g-survivors">${sortedSurvivors(g, m).map((s) => `<div class="g-surv ${s.result}">
       <div class="g-surv-name">${playerLink(s.player)}</div>
       <div class="g-result" title="${RESULT_LABEL[s.result] ?? ''}">${s.result === 'escaped' ? RUN : SKULL}<span>${RESULT_LABEL[s.result] ?? esc(s.result)}</span></div>
       <div class="g-perks">${icons('survivorPerks', s.perks, 'perk', 4)}</div>
