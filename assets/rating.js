@@ -29,7 +29,11 @@ function survivorTeam(data, g) {
 // 생존자 추천 투표(votes: 받은 표 수, 본인 제외 익명 1인 1표)가 있으면 투표를 더 크게 본다.
 // 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문 (2026-12-07 사용자 의견).
 const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
-export const VOTE_WEIGHT = 0.7; // 투표와 블러드포인트가 둘 다 있을 때 투표 비중
+// 기여도 비중 (2026-12-07 사용자 결정): 투표 60 : 탈출 20 : 블러드포인트 20. 없는 항목은 빼고 나머지끼리 다시 나눈다.
+// 탈출을 조금 넣는 이유: 탈출도 실력이지만, 해치·동료 희생으로 나가는 경우가 있어 크게 두지 않는다.
+// 경기 반영 비율 (2026-12-07 사용자 요청): 결과창으로 기록한 판(개인 탈출·기여까지 앎)을 킬 수만 있는 판보다 크게 본다.
+export const DETAIL_WEIGHT = 2;
+export const CONTRIB_WEIGHTS = { votes: 0.6, escape: 0.2, bloodpoints: 0.2 };
 // 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
 // 올킬을 못 하면 생존자가 발전기를 다 돌리고 나간 것이라 남은 발전기에 의미가 없다.
 // 킬러 몫 = (킬 수 + 올킬이면 남은 발전기/5) / 5. 남은 발전기 5개 = 1킬 가치.
@@ -46,6 +50,7 @@ const killerShare = (g, gensLeft) => (killsOf(g) + (isAllKill(g) ? gensLeft / GE
 function credits(g, team, gensLeft) {
   const base = 1 - killerShare(g, gensLeft);
   const full = g.survivors.length === team.length;
+  for (const s of g.survivors) s._esc = isEscaped(s) ? 1 : 0;
   const ratios = (key, ok) => {
     if (!full || !g.survivors.every(ok)) return null;
     const mean = g.survivors.reduce((a, s) => a + s[key], 0) / team.length;
@@ -53,10 +58,14 @@ function credits(g, team, gensLeft) {
   };
   const bp = ratios('score', (s) => s.score > 0);
   const vote = ratios('votes', (s) => Number.isInteger(s.votes));
-  const w = vote && bp ? VOTE_WEIGHT : vote ? 1 : 0;
+  // 탈출: 탈출 1, 사망 0을 팀 평균 대비 비율로. 아무도 탈출 못 했으면 모두 1(차이 없음).
+  const esc = full ? (ratios('_esc', () => true) ?? Object.fromEntries(g.survivors.map((s) => [s.player, 1]))) : null;
+  // 있는 항목끼리 비중을 다시 나눈다 (예: 투표 없으면 탈출 50 : 블러드포인트 50)
+  const parts = [[vote, CONTRIB_WEIGHTS.votes], [esc, CONTRIB_WEIGHTS.escape], [bp, CONTRIB_WEIGHTS.bloodpoints]].filter(([x]) => x);
+  const total = parts.reduce((a, [, w]) => a + w, 0);
   const out = {};
   for (const p of team) {
-    const r = vote || bp ? w * (vote?.[p] ?? 0) + (1 - w) * (bp?.[p] ?? 0) : 1;
+    const r = total ? parts.reduce((a, [x, w]) => a + (w / total) * x[p], 0) : 1;
     out[p] = Math.min(1, Math.max(0, base + CONTRIB * (r - 1)));
   }
   return out;
@@ -74,7 +83,7 @@ export function ratings(data) {
     const alive = SURVIVORS_PER_GAME - killsOf(g);
     games.push({ g, team, killer, alive });
     const ch = g.killer.character;
-    for (const [p, y] of Object.entries(credits(g, team, hasGens(g) ? g.gensLeft : defaultGens))) obs.push({ p, killer, ch, y });
+    for (const [p, y] of Object.entries(credits(g, team, hasGens(g) ? g.gensLeft : defaultGens))) obs.push({ p, killer, ch, y, w: isSimple(g) ? 1 : DETAIL_WEIGHT });
   }
 
   // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
@@ -85,7 +94,7 @@ export function ratings(data) {
   let b = 0;
   const pred = (o) => sigmoid(b + S[o.p] - K[o.killer] - C[o.ch]);
   // 경사 상승으로 최대 사후 확률 추정 (변수가 수십 개뿐이라 순식간에 끝난다)
-  const people = obs.length || 1;
+  const people = obs.reduce((a, o) => a + o.w, 0) || 1;
   for (let it = 0; it < ITER; it++) {
     const gS = {}, gK = {}, gC = {};
     let gb = 0;
@@ -93,7 +102,7 @@ export function ratings(data) {
     for (const p in K) gK[p] = -K[p] / PRIOR_SD ** 2;
     for (const c in C) gC[c] = -(C[c] - C0(c)) / CHAR_SD ** 2;
     for (const o of obs) {
-      const r = o.y - pred(o);
+      const r = o.w * (o.y - pred(o)); // 결과창 판은 DETAIL_WEIGHT배로 반영
       gb += r;
       gS[o.p] += r;
       gK[o.killer] -= r;
