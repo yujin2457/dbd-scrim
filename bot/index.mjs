@@ -1,7 +1,7 @@
 // 데바데 내전 봇. 실행: npm start (bot/.env 필요, .env.example 참고)
 //
 // 봇 채널에 버튼 패널을 하나 두고 모든 걸 버튼으로 한다. 패널은 운영자가 그 채널에서 /패널 을 입력해 올린다.
-// 버튼은 운영자와 '내전 운영진' 역할(.env MANAGER_ROLE 로 이름 변경)만. 결과 보기·플레이어 연결은 운영자만.
+// 운영진: 내전 시작 때 운영자가 고른 사람들(그 내전 동안만). 경기 종료·재경기·덜 모인 판 마감은 운영자와 운영진, 나머지는 운영자만.
 //   내전 시작   (운영자) 사이트 명단에서 선공 팀·후공 팀을 세트별 킬러 순서대로 고른다 → 1세트 선공부터 시작
 //   경기 종료   (운영진) 지금 판이 끝났다는 신호. 그 판 생존자 4명과 킬러에게 DM을 보낸다.
 //               생존자: 본인 뺀 생존자 1명 추천(익명). 킬러: 킬 수와 남은 발전기 수.
@@ -38,7 +38,6 @@ import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
 const TEST_MODE = process.env.TEST_MODE === '1';
-const MANAGER_ROLE = process.env.MANAGER_ROLE || '내전 운영진';
 for (const [k, v] of Object.entries({ DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID })) {
   if (!v) {
     console.error(`bot/.env 에 ${k} 가 없어요. .env.example 을 참고하세요.`);
@@ -76,10 +75,11 @@ let done = []; // 사이트에 올릴 마감된 판들
     scrim = new Scrim(s.date, s.first, s.second);
     done = s.done ?? [];
     scrim.started = new Set(s.started ?? []);
+    scrim.managers = s.managers ?? [];
   }
 }
 const saveState = () =>
-  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], done });
+  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], managers: scrim.managers ?? [], done });
 const startedSet = () => new Set([...(scrim?.started ?? []), ...(scrim?.games.keys() ?? [])]);
 const nextGame = () => {
   const s = startedSet();
@@ -121,7 +121,8 @@ function panelPayload() {
     status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}`;
   }
   return {
-    content: `🎮 **데바데 내전 봇**\n${status}\n-# 버튼은 운영자와 '${MANAGER_ROLE}' 역할만 누를 수 있어요.`,
+    content: `🎮 **데바데 내전 봇**\n${status}\n-# 경기 종료·재경기는 운영자${scrim?.managers?.length ? `와 운영진(${scrim.managers.map((m) => `<@${m}>`).join(', ')})` : ''}만 누를 수 있어요.`,
+    allowedMentions: { parse: [] },
     components: [
       row(
         btn('p:start', '내전 시작', ButtonStyle.Primary),
@@ -132,6 +133,7 @@ function panelPayload() {
         btn('p:results', '결과 보기'),
         btn('p:close', '덜 모인 판 마감', ButtonStyle.Secondary, !scrim),
         btn('p:link', '플레이어 연결'),
+        btn('p:managers', '운영진', ButtonStyle.Secondary, !scrim),
         btn('p:stop', '내전 종료', ButtonStyle.Danger, !scrim),
       ),
     ],
@@ -207,13 +209,29 @@ function draftPage(draft, page) {
   const nav =
     page === 0
       ? row(btn('s:next', '다음: 후공 팀 ▶', ButtonStyle.Primary, !filled))
-      : row(btn('s:back', '◀ 선공 팀'), btn('s:go', '✅ 1세트 선공부터 시작', ButtonStyle.Success, !filled));
+      : row(btn('s:back', '◀ 선공 팀'), btn('s:mgr', '다음: 운영진 ▶', ButtonStyle.Primary, !filled));
   return {
     content:
       `**내전 시작 (${page + 1}/2) · ${page === 0 ? '선공' : '후공'} 팀**\n세트마다 킬러를 할 사람을 골라 주세요. 같은 팀 4명이 한 번씩이에요.` +
       (scrim ? '\n⚠️ 지금 진행 중인 내전은 새 명단으로 바뀌어요.' : '') +
       (unlinked.length ? `\n디스코드 연결 안 된 사람(목록에 없음): ${unlinked.join(', ')} → **플레이어 연결**` : ''),
     components: [...selects, nav],
+  };
+}
+
+// 운영진 고르기 (내전 시작 마지막 단계, 또는 패널의 운영진 버튼)
+function managerPage(ids, starting) {
+  return {
+    content:
+      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기·덜 모인 판 마감을 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
+      (ids.length ? `지금: ${ids.map((m) => `<@${m}>`).join(', ')}` : '지금: 없음 (영재님만)'),
+    components: [
+      row(new UserSelectMenuBuilder().setCustomId(starting ? 's:mgrsel' : 'm:sel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
+      starting
+        ? row(btn('s:next', '◀ 후공 팀'), btn('s:go', '✅ 1세트 선공부터 시작', ButtonStyle.Success))
+        : row(btn('m:done', '완료', ButtonStyle.Primary)),
+    ],
+    allowedMentions: { parse: [] },
   };
 }
 
@@ -398,16 +416,11 @@ client.once(Events.ClientReady, async (c) => {
   await refreshPanel(c);
 });
 
-// 결과 보기·플레이어 연결은 운영자만. 나머지 패널 버튼은 운영자와 '내전 운영진' 역할만 (순서가 꼬이지 않게)
-const ORGANIZER_ONLY = new Set(['p:results', 'p:link']);
+// 운영진(그 내전에서 운영자가 고른 사람)도 누를 수 있는 버튼. 나머지는 운영자만.
+const MANAGER_OK = new Set(['p:end', 'p:endforce', 'p:replay', 'p:close']);
 const isOrganizer = (i) => i.user.id === ORGANIZER_ID;
-function isManager(i) {
-  if (isOrganizer(i)) return true;
-  const roles = i.member?.roles;
-  if (!roles) return false;
-  if (roles.cache) return roles.cache.some((r) => r.name === MANAGER_ROLE);
-  return roles.some((id) => i.guild?.roles.cache.get(id)?.name === MANAGER_ROLE); // 캐시 안 된 멤버
-}
+const isManager = (i) => isOrganizer(i) || Boolean(scrim?.managers?.includes(i.user.id));
+
 // 나만 보이는 답도 잠깐 뒤에 지운다
 const later = (i, ms) => setTimeout(() => i.deleteReply().catch(() => {}), ms);
 const say = async (i, content, ms = 15_000) => {
@@ -432,9 +445,9 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     if (!i.isMessageComponent()) return;
     const id = i.customId;
-    if ((ORGANIZER_ONLY.has(id) || id.startsWith('l:')) && !isOrganizer(i)) return say(i, '운영자만 누를 수 있어요.');
-    if ((id.startsWith('p:') || id.startsWith('s:')) && !isManager(i))
-      return say(i, `운영자와 '${MANAGER_ROLE}' 역할만 누를 수 있어요.`);
+    if (MANAGER_OK.has(id)) {
+      if (!isManager(i)) return say(i, '운영자와 이번 내전 운영진만 누를 수 있어요.');
+    } else if (/^[pslm]:/.test(id) && !isOrganizer(i)) return say(i, '운영자만 누를 수 있어요.');
 
     // --- 패널 ---
     if (id === 'p:start') {
@@ -517,6 +530,11 @@ client.on(Events.InteractionCreate, async (i) => {
         return i.update(draftPage(draft, Number(page)));
       }
       if (id === 's:next') return i.update(draftPage(draft, 1));
+      if (id === 's:mgr') return i.update(managerPage(draft.managers ?? [], true));
+      if (id === 's:mgrsel') {
+        draft.managers = i.values.filter((v) => v !== ORGANIZER_ID);
+        return i.update(managerPage(draft.managers, true));
+      }
       if (id === 's:back') return i.update(draftPage(draft, 0));
       if (id === 's:go') {
         const all = [...draft.first, ...draft.second];
@@ -532,6 +550,7 @@ client.on(Events.InteractionCreate, async (i) => {
           });
         scrim = new Scrim(today(), people(draft.first, '선공'), people(draft.second, '후공'));
         scrim.started = new Set();
+        scrim.managers = draft.managers ?? [];
         done = [];
         games.clear();
         drafts.delete(i.user.id);
@@ -541,10 +560,28 @@ client.on(Events.InteractionCreate, async (i) => {
         const lines = Array.from({ length: GAME_COUNT }, (_, k) => `${gameLabel(k)}: 킬러 ${scrim.lineup(k).killer.name}`);
         await flash(i.client, i.channelId,
           `📋 **${scrim.date} 내전** 시작!${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n` +
-          lines.join('\n') + '\n판이 끝날 때마다 패널의 **경기 종료**를 눌러 주세요.', 60_000);
+          lines.join('\n') + (scrim.managers.length ? `\n운영진: ${scrim.managers.map((m) => `<@${m}>`).join(', ')}` : '') +
+          '\n판이 끝날 때마다 운영진이 패널의 **경기 종료**를 눌러 주세요.', 60_000);
         return refreshPanel(i.client);
       }
       return;
+    }
+
+    // --- 운영진 바꾸기 ---
+    if (id === 'p:managers') {
+      if (!scrim) return say(i, '진행 중인 내전이 없어요.');
+      return i.reply({ ...managerPage(scrim.managers ?? [], false), flags: ephemeral });
+    }
+    if (id === 'm:sel') {
+      if (!scrim) return i.update({ content: '진행 중인 내전이 없어요.', components: [] });
+      scrim.managers = i.values.filter((v) => v !== ORGANIZER_ID);
+      saveState();
+      await i.update(managerPage(scrim.managers, false));
+      return refreshPanel(i.client);
+    }
+    if (id === 'm:done') {
+      await i.update({ content: '✅ 운영진을 저장했어요.', components: [] });
+      return later(i, 5_000);
     }
 
     // --- 플레이어 연결 ---
