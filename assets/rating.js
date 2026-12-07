@@ -34,6 +34,8 @@ const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
 // 탈출을 조금 넣는 이유: 탈출도 실력이지만, 해치·동료 희생으로 나가는 경우가 있어 크게 두지 않는다.
 // 경기 반영 비율 (2026-12-07 사용자 요청): 결과창으로 기록한 판(개인 탈출·기여까지 앎)을 킬 수만 있는 판보다 크게 본다.
 export const DETAIL_WEIGHT = 2;
+// 생존자 표의 '판수'는 이 날짜 이후 내전만 센다 (표시만, 점수 계산에는 전체 게임 사용)
+export const SHOWN_GAMES_FROM = '2026-12-05';
 export const CONTRIB_WEIGHTS = { votes: 0.6, escape: 0.2, bloodpoints: 0.2 };
 // 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
 // 올킬을 못 하면 생존자가 발전기를 다 돌리고 나간 것이라 남은 발전기에 의미가 없다.
@@ -121,9 +123,11 @@ export function ratings(data) {
   for (const { g, team, killer, alive } of games) {
     const expected = team.reduce((a, p) => a + sigmoid(b + S[p] - K[killer] - C[g.killer.character]), 0);
     const extra = alive - expected;
+    const recent = (data.matches.find((m) => m.id === g.match)?.date ?? '') >= SHOWN_GAMES_FROM;
     for (const p of team) {
-      const e = (surv[p] ??= { player: p, games: 0, soloGames: 0, escapes: 0, voteGames: 0, votes: 0, mates: {} });
+      const e = (surv[p] ??= { player: p, games: 0, recentGames: 0, soloGames: 0, escapes: 0, voteGames: 0, votes: 0, mates: {} });
       e.games++;
+      if (recent) e.recentGames++;
       const s = g.survivors.find((x) => x.player === p);
       if (s) { e.soloGames++; if (isEscaped(s)) e.escapes++; }
       if (Number.isInteger(s?.votes)) { e.voteGames++; e.votes += s.votes; }

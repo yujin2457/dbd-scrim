@@ -403,7 +403,7 @@ function viewRating() {
     <tbody>${r.survivors.map((s, i) => `<tr>
       <td class="n">${i + 1}</td><td>${playerLink(s.player)}</td>
       <td class="n" data-v="${s.rating}"><span${low(s.games)}><b>${Math.round(s.rating)}</b> ${diff(s.rating)}</span></td>
-      <td class="n">${s.games}</td>
+      <td class="n">${s.recentGames}</td>
       <td class="n" data-v="${s.soloGames ? s.escapes / s.soloGames : -1}">${s.soloGames ? pct(s.escapes / s.soloGames) : '-'}</td>
       <td class="n" data-v="${s.voteGames ? s.votes : -1}">${s.voteGames ? s.votes : '-'}</td></tr>`).join('')}</tbody>
   </table></div>
