@@ -1,8 +1,9 @@
 // 데바데 내전 봇. 실행: npm start (bot/.env 필요, .env.example 참고)
 //
 // 봇 채널에 버튼 패널을 하나 두고 모든 걸 버튼으로 한다. 패널은 운영자가 그 채널에서 /패널 을 입력해 올린다.
+// 버튼은 운영자와 '내전 운영진' 역할(.env MANAGER_ROLE 로 이름 변경)만. 결과 보기·플레이어 연결은 운영자만.
 //   내전 시작   (운영자) 사이트 명단에서 선공 팀·후공 팀을 세트별 킬러 순서대로 고른다 → 1세트 선공부터 시작
-//   경기 종료   (누구나) 지금 판이 끝났다는 신호. 그 판 생존자 4명과 킬러에게 DM을 보낸다.
+//   경기 종료   (운영진) 지금 판이 끝났다는 신호. 그 판 생존자 4명과 킬러에게 DM을 보낸다.
 //               생존자: 본인 뺀 생존자 1명 추천(익명). 킬러: 킬 수와 남은 발전기 수.
 //   재경기      (운영자) 방금 판을 다시 한다. 앞의 투표는 무효.
 //   결과 보기   (운영자) 오늘 결과, 본인에게만 보임.
@@ -37,6 +38,7 @@ import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
 const TEST_MODE = process.env.TEST_MODE === '1';
+const MANAGER_ROLE = process.env.MANAGER_ROLE || '내전 운영진';
 for (const [k, v] of Object.entries({ DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID })) {
   if (!v) {
     console.error(`bot/.env 에 ${k} 가 없어요. .env.example 을 참고하세요.`);
@@ -119,7 +121,7 @@ function panelPayload() {
     status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}`;
   }
   return {
-    content: `🎮 **데바데 내전 봇**\n${status}`,
+    content: `🎮 **데바데 내전 봇**\n${status}\n-# 버튼은 운영자와 '${MANAGER_ROLE}' 역할만 누를 수 있어요.`,
     components: [
       row(
         btn('p:start', '내전 시작', ButtonStyle.Primary),
@@ -396,7 +398,16 @@ client.once(Events.ClientReady, async (c) => {
   await refreshPanel(c);
 });
 
-const ORGANIZER_ONLY = new Set(['p:start', 'p:replay', 'p:results', 'p:close', 'p:link', 'p:stop', 'p:stopyes']);
+// 결과 보기·플레이어 연결은 운영자만. 나머지 패널 버튼은 운영자와 '내전 운영진' 역할만 (순서가 꼬이지 않게)
+const ORGANIZER_ONLY = new Set(['p:results', 'p:link']);
+const isOrganizer = (i) => i.user.id === ORGANIZER_ID;
+function isManager(i) {
+  if (isOrganizer(i)) return true;
+  const roles = i.member?.roles;
+  if (!roles) return false;
+  if (roles.cache) return roles.cache.some((r) => r.name === MANAGER_ROLE);
+  return roles.some((id) => i.guild?.roles.cache.get(id)?.name === MANAGER_ROLE); // 캐시 안 된 멤버
+}
 // 나만 보이는 답도 잠깐 뒤에 지운다
 const later = (i, ms) => setTimeout(() => i.deleteReply().catch(() => {}), ms);
 const say = async (i, content, ms = 15_000) => {
@@ -421,8 +432,9 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     if (!i.isMessageComponent()) return;
     const id = i.customId;
-    if ((ORGANIZER_ONLY.has(id) || id.startsWith('s:') || id.startsWith('l:')) && i.user.id !== ORGANIZER_ID)
-      return say(i, '운영자만 누를 수 있어요.');
+    if ((ORGANIZER_ONLY.has(id) || id.startsWith('l:')) && !isOrganizer(i)) return say(i, '운영자만 누를 수 있어요.');
+    if ((id.startsWith('p:') || id.startsWith('s:')) && !isManager(i))
+      return say(i, `운영자와 '${MANAGER_ROLE}' 역할만 누를 수 있어요.`);
 
     // --- 패널 ---
     if (id === 'p:start') {
