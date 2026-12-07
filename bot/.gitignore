@@ -1,0 +1,5 @@
+.env
+players.json
+results/
+node_modules/
+state.json

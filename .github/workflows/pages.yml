@@ -30,6 +30,7 @@ jobs:
           cp -r index.html assets icons _site/
           mkdir _site/data
           cp data/site-data.enc.json data/catalog.json _site/data/
+          if [ -f data/bot-results.enc.json ]; then cp data/bot-results.enc.json _site/data/; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
