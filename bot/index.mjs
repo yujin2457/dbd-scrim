@@ -12,6 +12,7 @@
 //
 // 비밀 유지: 추천 결과는 채널에 올리지 않는다. 판이 마감되면 운영자 DM + bot/results/날짜.txt 에만 남긴다.
 // 누가 누구를 찍었는지는 메모리에도 파일에도 남기지 않는다(poll.mjs). 사이트에는 암호화해서 올린다(site.mjs).
+// 진행 그림: 패널 아래에 세트별 킬러·상태·킬 수·점수 그림을 붙인다(progress.mjs). 추천 표는 안 넣는다.
 // 결과창 캡처: 판 DM에 사진을 보내면 bot/screenshots/날짜/ 에 판별로 모은다. 내전이 끝나면 그 폴더를 Claude에게 올린다.
 // 시험 모드(.env 에 TEST_MODE=1): 한 사람을 여러 칸에 넣을 수 있어 혼자서 끝까지 눌러 볼 수 있다. 사이트엔 안 올린다.
 
@@ -33,6 +34,7 @@ import {
 } from 'discord.js';
 import { GAME_COUNT, Scrim, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
+import { renderProgress } from './progress.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -150,12 +152,18 @@ function panelPayload() {
   };
 }
 
+// 패널 + 진행 상황 그림 (내전이 없으면 그림 없음)
+async function panelWithImage() {
+  const img = scrim ? await renderProgress(scrim, startedSet(), nextGame()) : null;
+  return { ...panelPayload(), files: img ? [{ attachment: img, name: 'progress.png' }] : [], attachments: [] };
+}
+
 async function refreshPanel(client) {
   if (!panel) return;
   try {
     const ch = await client.channels.fetch(panel.channelId);
     const msg = await ch.messages.fetch(panel.messageId);
-    await msg.edit(panelPayload());
+    await msg.edit(await panelWithImage());
   } catch (e) {
     console.error('패널을 못 고쳤어요 (/패널 로 다시 올려 주세요):', e.message);
   }
@@ -494,7 +502,8 @@ client.on(Events.InteractionCreate, async (i) => {
           await old.delete();
         } catch {}
       }
-      const msg = await i.channel.send(panelPayload());
+      const { attachments, ...first } = await panelWithImage();
+      const msg = await i.channel.send(first);
       panel = { channelId: i.channelId, messageId: msg.id };
       writeJson('panel.json', panel);
       return say(i, '패널을 올렸어요. 메시지를 고정해 두면 찾기 쉬워요.');
