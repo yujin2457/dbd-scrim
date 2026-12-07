@@ -24,16 +24,25 @@ function survivorTeam(data, g) {
 
 // 생존자마다 받는 결과(0~1): 팀 결과(산 인원 / 4)를 기본으로, 결과창 점수(블러드포인트)가 있으면
 // 팀 평균보다 점수가 높은 만큼 더 받고 낮은 만큼 덜 받는다. 죽었어도 기여가 크면 탈출한 동료보다 더 받을 수 있다.
-const CONTRIB = 0.5; // 점수 비율 1배 차이당 더하고 빼는 몫
+// 생존자 추천 투표(votes: 받은 표 수, 본인 제외 익명 1인 1표)가 있으면 투표를 더 크게 본다.
+// 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문 (2026-12-07 사용자 의견).
+const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
+export const VOTE_WEIGHT = 0.7; // 투표와 블러드포인트가 둘 다 있을 때 투표 비중
 function credits(g, team, alive) {
   const base = alive / SURVIVORS_PER_GAME;
-  const scored = g.survivors.length === team.length && g.survivors.every((s) => s.score > 0);
-  const mean = scored ? g.survivors.reduce((a, s) => a + s.score, 0) / team.length : 0;
+  const full = g.survivors.length === team.length;
+  const ratios = (key, ok) => {
+    if (!full || !g.survivors.every(ok)) return null;
+    const mean = g.survivors.reduce((a, s) => a + s[key], 0) / team.length;
+    return mean > 0 ? Object.fromEntries(g.survivors.map((s) => [s.player, s[key] / mean])) : null;
+  };
+  const bp = ratios('score', (s) => s.score > 0);
+  const vote = ratios('votes', (s) => Number.isInteger(s.votes));
+  const w = vote && bp ? VOTE_WEIGHT : vote ? 1 : 0;
   const out = {};
   for (const p of team) {
-    const s = scored ? g.survivors.find((x) => x.player === p) : null;
-    const y = s ? base + CONTRIB * (s.score / mean - 1) : base;
-    out[p] = Math.min(1, Math.max(0, y));
+    const r = vote || bp ? w * (vote?.[p] ?? 0) + (1 - w) * (bp?.[p] ?? 0) : 1;
+    out[p] = Math.min(1, Math.max(0, base + CONTRIB * (r - 1)));
   }
   return out;
 }
