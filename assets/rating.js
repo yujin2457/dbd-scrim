@@ -42,7 +42,9 @@ export const SHOWN_GAMES_FROM = '2026-12-05';
 export const CONTRIB_WEIGHTS = { bloodpoints: 0.5, escape: 0.3, votes: 0.2 };
 // 카테고리 BP: 생존자 본인 결과창의 목표·이타심·대담함 블러드포인트(각 0~10,000). 생존은 탈출과 겹쳐서 제외.
 // 블러드포인트 총합보다 기여(목표·구출·체이스)를 더 잘 보여줘서 있으면 이쪽을 먼저 쓴다.
-export const CAT_KEYS = ['objective', 'altruism', 'boldness'];
+// 칸별 비중: 목표 30 : 이타심 30 : 대담함 40 (2026-12-07 사용자 결정)
+export const CAT_WEIGHTS = { objective: 0.3, altruism: 0.3, boldness: 0.4 };
+export const CAT_KEYS = Object.keys(CAT_WEIGHTS);
 const CAT_MAX = 10000;
 const hasCats = (s) => s.cats != null && CAT_KEYS.every((k) => Number.isInteger(s.cats[k]));
 // 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
@@ -63,7 +65,7 @@ function credits(g, team, gensLeft) {
   const full = g.survivors.length === team.length;
   for (const s of g.survivors) {
     s._esc = isEscaped(s) ? 1 : 0;
-    s._cat = hasCats(s) ? CAT_KEYS.reduce((a, k) => a + s.cats[k], 0) / (CAT_KEYS.length * CAT_MAX) : null;
+    s._cat = hasCats(s) ? CAT_KEYS.reduce((a, k) => a + CAT_WEIGHTS[k] * s.cats[k], 0) / CAT_MAX : null;
   }
   const ratios = (key, ok) => {
     if (!full || !g.survivors.every(ok)) return null;
