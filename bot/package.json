@@ -1,0 +1,12 @@
+{
+  "name": "dbd-scrim-vote-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env index.mjs",
+    "test": "node --test poll.test.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}

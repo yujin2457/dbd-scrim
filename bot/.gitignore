@@ -1,0 +1,4 @@
+.env
+players.json
+results/
+node_modules/
