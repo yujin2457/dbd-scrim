@@ -12,9 +12,10 @@
 //
 // 비밀 유지: 추천 결과는 채널에 올리지 않는다. 판이 마감되면 운영자 DM + bot/results/날짜.txt 에만 남긴다.
 // 누가 누구를 찍었는지는 메모리에도 파일에도 남기지 않는다(poll.mjs). 사이트에는 암호화해서 올린다(site.mjs).
+// 결과창 캡처: 판 DM에 사진을 보내면 bot/screenshots/날짜/ 에 판별로 모은다. 내전이 끝나면 그 폴더를 Claude에게 올린다.
 // 시험 모드(.env 에 TEST_MODE=1): 한 사람을 여러 칸에 넣을 수 있어 혼자서 끝까지 눌러 볼 수 있다. 사이트엔 안 올린다.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -25,6 +26,7 @@ import {
   Events,
   GatewayIntentBits,
   MessageFlags,
+  Partials,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
@@ -137,11 +139,13 @@ function channelText(game) {
   return `🎮 **${game.label}** 끝! 킬러 **${game.killer.name}**, 생존자 ${names(game.survivors)}에게 DM을 보냈어요. · ${status}\n결과는 공개하지 않아요.`;
 }
 
+const SHOT_HINT = '📸 결과창 캡처는 이 DM에 사진으로 보내 주세요.';
+
 function survivorDm(uid, game, slot) {
   return {
     content:
       `🗳️ **${game.label}** 끝! 이번 판 생존자 중에서 가장 잘한 1명을 골라 주세요.\n` +
-      '본인은 뺐어요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.',
+      '본인은 뺐어요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.\n' + SHOT_HINT,
     components: [
       row(...game.survivors.map((p, t) => ({ p, t })).filter(({ t }) => t !== slot).map(({ p, t }) => btn(`v:${uid}:${slot}:${t}`, p.name, ButtonStyle.Primary))),
     ],
@@ -156,7 +160,7 @@ function killerDm(uid, game) {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
       `킬 수: **${show(game.kills, '킬')}** · 남은 발전기: **${show(game.gensLeft, '개')}** (다 돌았으면 0)\n` +
-      (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : ''),
+      (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT,
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n), game.closed))),
       ...[[0, 1, 2], [3, 4, 5]].map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed)))),
@@ -277,6 +281,44 @@ async function startGame(client, channelId, k) {
   await refreshPanel(client);
 }
 
+const shotDir = (date) => join(file('screenshots'), date);
+const shotCount = (date) => (existsSync(shotDir(date)) ? readdirSync(shotDir(date)).length : 0);
+
+// 보낸 사람이 킬러나 생존자였던 가장 최근 판
+function gameOf(userId) {
+  if (!scrim) return null;
+  const ks = [...scrim.games.keys()].sort((a, b) => b - a);
+  for (const k of ks) {
+    const g = scrim.games.get(k);
+    if (g.killer.id === userId || g.survivors.some((p) => p.id === userId)) return g;
+  }
+  return null;
+}
+
+async function saveShots(msg) {
+  const images = [...msg.attachments.values()].filter((a) => (a.contentType ?? '').startsWith('image/'));
+  if (!images.length) return;
+  const game = gameOf(msg.author.id);
+  if (!game) return msg.reply(scrim ? '이번 내전에서 이미 끝난 판에 들어간 사람만 보낼 수 있어요.' : '지금 진행 중인 내전이 없어서 저장하지 않았어요.');
+  const who = [game.killer, ...game.survivors].find((p) => p.id === msg.author.id)?.name ?? msg.author.username;
+  const dir = shotDir(scrim.date);
+  mkdirSync(dir, { recursive: true });
+  let saved = 0;
+  for (const a of images) {
+    try {
+      const res = await fetch(a.url);
+      if (!res.ok) throw new Error(String(res.status));
+      const ext = (a.name?.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+      const name = `${game.set}세트${game.side}_${who.replace(/[\\/:*?"<>|]/g, '')}_${Date.now()}${saved}.${ext}`;
+      writeFileSync(join(dir, name), Buffer.from(await res.arrayBuffer()));
+      saved++;
+    } catch (e) {
+      console.error('캡처 저장 실패:', e.message);
+    }
+  }
+  await msg.reply(saved ? `📸 **${game.label}** 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
+}
+
 async function stopScrim(client) {
   // 덜 모인 판도 마감해서 함께 올린다
   for (const g of scrim.games.values()) if (!g.closed) { g.close(); await finish(client, g); }
@@ -296,6 +338,8 @@ async function stopScrim(client) {
     }
   }
   const date = scrim.date;
+  const shots = shotCount(date);
+  if (shots) note += `\n📸 결과창 캡처 ${shots}장: PC의 \`bot/screenshots/${date}\` 폴더를 통째로 Claude에게 올려 주세요.`;
   scrim = null;
   done = [];
   games.clear();
@@ -310,7 +354,19 @@ const commands = [
   new SlashCommandBuilder().setName('패널').setDescription('이 채널에 내전 봇 버튼 패널을 올려요 (운영자만)'),
 ].map((c) => c.toJSON());
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages],
+  partials: [Partials.Channel], // 처음 받는 DM도 놓치지 않게
+});
+
+client.on(Events.MessageCreate, async (msg) => {
+  if (msg.author.bot || msg.guildId) return; // DM만
+  try {
+    await saveShots(msg);
+  } catch (e) {
+    console.error(e);
+  }
+});
 
 client.once(Events.ClientReady, async (c) => {
   const guild = await c.guilds.fetch(GUILD_ID);
@@ -481,7 +537,7 @@ client.on(Events.InteractionCreate, async (i) => {
       const r = game.vote(slot, Number(b));
       if (r !== 'ok')
         return i.reply({ content: { closed: '이미 마감됐어요.', self: '본인은 뽑을 수 없어요.', already: '이미 투표했어요.', bad: '잘못된 버튼이에요.' }[r] });
-      await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!`, components: [] });
+      await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!\n${SHOT_HINT}`, components: [] });
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
       const r = game.report(a, Number(b));
