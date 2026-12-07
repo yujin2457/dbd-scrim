@@ -12,7 +12,8 @@ import { TIER_VALUE, tierOf } from './killer-tiers.js';
 export const RATING_BASE = 1000;
 const ELO = 400 / Math.LN10; // 자연로그 단위 → Elo 점수
 const PRIOR_SD = 0.75; // 실력 차이의 사전 분포 (Elo로 약 130점)
-const CHAR_SD = 0.35; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 60점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
+export const TIER_SCALE = 0.5; // 티어표 점수를 절반으로 줄여서 반영 (보정 격차 줄이기)
+const CHAR_SD = 0.175; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 30점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
 const ITER = 3000;
 const LR = 0.05;
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
@@ -89,7 +90,7 @@ export function ratings(data) {
   // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
   // 강한 킬러 상대로 살아남은 생존자가 더 인정받는다. 출발점은 우리 티어표(killer-tiers.js)이고, 판이 적은 킬러는 티어 값 쪽으로 세게 당긴다.
   const S = {}, K = {}, C = {};
-  const C0 = (ch) => TIER_VALUE[tierOf(ch)] / ELO; // 티어표 출발값 (자연로그 단위)
+  const C0 = (ch) => (TIER_SCALE * TIER_VALUE[tierOf(ch)]) / ELO; // 티어표 출발값 (자연로그 단위)
   for (const o of obs) { S[o.p] ??= 0; K[o.killer] ??= 0; C[o.ch] ??= C0(o.ch); }
   let b = 0;
   const pred = (o) => sigmoid(b + S[o.p] - K[o.killer] - C[o.ch]);
@@ -149,7 +150,7 @@ export function ratings(data) {
   // 킬러 종류 보정: 판수와 함께 Elo 눈금으로 (+면 강한 킬러)
   const charGames = {};
   for (const { g } of games) charGames[g.killer.character] = (charGames[g.killer.character] ?? 0) + 1;
-  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)],
+  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_SCALE * TIER_VALUE[tierOf(name)],
     // 예상 킬 수: 평균 실력(1000점) 생존자 4명 vs 평균 실력 킬러 담당자일 때 킬러 몫을 킬 수로 바꾼 값 (올킬 발전기 보너스 포함, 최대 4)
     expectedKills: Math.min(SURVIVORS_PER_GAME, Math.max(0,
       (SURVIVORS_PER_GAME + 1) * (1 - sigmoid(b - c)))) }))
