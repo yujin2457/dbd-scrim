@@ -1,13 +1,12 @@
 // 데바데 내전 봇. 실행: npm start (bot/.env 필요, .env.example 참고)
 //
 // 봇 채널에 버튼 패널을 하나 두고 모든 걸 버튼으로 한다. 패널은 운영자가 그 채널에서 /패널 을 입력해 올린다.
-// 운영진: 내전 시작 때 운영자가 고른 사람들(그 내전 동안만). 경기 종료·재경기·덜 모인 판 마감은 운영자와 운영진, 나머지는 운영자만.
+// 운영진: 내전 시작 때 운영자가 고른 사람들(그 내전 동안만). 경기 종료·재경기은 운영자와 운영진, 나머지는 운영자만.
 //   내전 시작   (운영자) 사이트 명단에서 선공 팀·후공 팀을 세트별 킬러 순서대로 고른다 → 1세트 선공부터 시작
 //   경기 종료   (운영진) 지금 판이 끝났다는 신호. 그 판 생존자 4명과 킬러에게 DM을 보낸다.
 //               생존자: 본인 뺀 생존자 1명 추천(익명). 킬러: 킬 수와 남은 발전기 수.
 //   재경기      (운영자) 방금 판을 다시 한다. 앞의 투표는 무효.
 //   결과 보기   (운영자) 오늘 결과, 본인에게만 보임.
-//   덜 모인 판 마감 (운영자)
 //   플레이어 연결 (운영자) 디스코드 사람 ↔ 사이트 명단 (players.json 에 저장, 한 번만)
 //   내전 종료   (운영자) 오늘 결과를 모두 사이트에 올리고 끝낸다.
 //
@@ -131,7 +130,6 @@ function panelPayload() {
       ),
       row(
         btn('p:results', '결과 보기'),
-        btn('p:close', '덜 모인 판 마감', ButtonStyle.Secondary, !scrim),
         btn('p:link', '플레이어 연결'),
         btn('p:managers', '운영진', ButtonStyle.Secondary, !scrim),
         btn('p:stop', '내전 종료', ButtonStyle.Danger, !scrim),
@@ -223,7 +221,7 @@ function draftPage(draft, page) {
 function managerPage(ids, starting) {
   return {
     content:
-      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기·덜 모인 판 마감을 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
+      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기을 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
       (ids.length ? `지금: ${ids.map((m) => `<@${m}>`).join(', ')}` : '지금: 없음 (영재님만)'),
     components: [
       row(new UserSelectMenuBuilder().setCustomId(starting ? 's:mgrsel' : 'm:sel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
@@ -417,7 +415,7 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 // 운영진(그 내전에서 운영자가 고른 사람)도 누를 수 있는 버튼. 나머지는 운영자만.
-const MANAGER_OK = new Set(['p:end', 'p:endforce', 'p:replay', 'p:close']);
+const MANAGER_OK = new Set(['p:end', 'p:endforce', 'p:replay']);
 const isOrganizer = (i) => i.user.id === ORGANIZER_ID;
 const isManager = (i) => isOrganizer(i) || Boolean(scrim?.managers?.includes(i.user.id));
 
@@ -489,13 +487,6 @@ client.on(Events.InteractionCreate, async (i) => {
     if (id === 'p:results') {
       const list = scrim ? [...scrim.games.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => (g.closed ? '' : '(진행 중) ') + g.summary()) : [];
       return say(i, list.length ? list.join('\n') : '오늘 결과가 없어요. (마감된 결과는 bot/results 파일에도 있어요)', 2 * 60_000);
-    }
-    if (id === 'p:close') {
-      const open = scrim ? [...scrim.games.values()].filter((g) => !g.closed) : [];
-      if (!open.length) return say(i, '진행 중인 판이 없어요.');
-      await say(i, `${open.map((g) => g.label).join(', ')} 마감했어요. 결과는 DM으로 보냈어요.`);
-      for (const g of open) { g.close(); await finish(i.client, g); }
-      return;
     }
     if (id === 'p:link') {
       if (!roster.length) return say(i, '사이트 명단을 못 불러왔어요. `.env`의 사이트 비밀번호와 GitHub 토큰을 확인해 주세요.');
