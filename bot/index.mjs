@@ -75,10 +75,13 @@ let done = []; // 사이트에 올릴 마감된 판들
     done = s.done ?? [];
     scrim.started = new Set(s.started ?? []);
     scrim.managers = s.managers ?? [];
+    scrim.pending = s.pending ?? false;
+    scrim.confirm = s.confirm ?? {};
+    scrim.token = s.token ?? 'x';
   }
 }
 const saveState = () =>
-  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], managers: scrim.managers ?? [], done });
+  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], managers: scrim.managers ?? [], pending: !!scrim.pending, confirm: scrim.confirm ?? {}, token: scrim.token, done });
 const startedSet = () => new Set([...(scrim?.started ?? []), ...(scrim?.games.keys() ?? [])]);
 const nextGame = () => {
   const s = startedSet();
@@ -113,7 +116,15 @@ async function flash(client, channelId, content, ms = FLASH_MS) {
 function panelPayload() {
   let status;
   if (!scrim) status = '진행 중인 내전이 없어요. 운영자가 **내전 시작**을 눌러 주세요.';
-  else {
+  else if (scrim.pending) {
+    const by = (st) => slots().filter((x) => (scrim.confirm[x.key] ?? 'wait') === st).map((x) => x.p.name);
+    const yes = by('yes'), no = by('no'), wait = by('wait');
+    status =
+      `📋 **${scrim.date} 내전** 참여 확인 중 (${yes.length}/8)${TEST_MODE ? ' (시험 모드)' : ''}\n` +
+      (yes.length ? `✅ ${yes.join(', ')}\n` : '') + (wait.length ? `⏳ ${wait.join(', ')}\n` : '') +
+      (no.length ? `❌ 불참: ${no.join(', ')} → 운영자가 **내전 시작**으로 명단을 바꿔 주세요.\n` : '') +
+      '8명 모두 참여를 누르면 1세트 선공부터 시작해요.';
+  } else {
     const k = nextGame();
     const next = k === -1 ? '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.' : `지금 판: **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) → 끝나면 **경기 종료**`;
     const open = [...scrim.games.values()].filter((g) => !g.closed).map((g) => `🗳️ ${g.label} 투표 중 · 응답 ${g.answered}/5`);
@@ -125,8 +136,9 @@ function panelPayload() {
     components: [
       row(
         btn('p:start', '내전 시작', ButtonStyle.Primary),
-        btn('p:end', '경기 종료', ButtonStyle.Success, !scrim || nextGame() === -1),
-        btn('p:replay', '재경기', ButtonStyle.Secondary, !scrim || lastGame() === -1),
+        btn('p:end', '경기 종료', ButtonStyle.Success, !scrim || !!scrim.pending || nextGame() === -1),
+        btn('p:replay', '재경기', ButtonStyle.Secondary, !scrim || !!scrim.pending || lastGame() === -1),
+        ...(scrim?.pending ? [btn('p:forcestart', '확인 없이 시작')] : []),
       ),
       row(
         btn('p:results', '결과 보기'),
@@ -147,6 +159,52 @@ async function refreshPanel(client) {
   } catch (e) {
     console.error('패널을 못 고쳤어요 (/패널 로 다시 올려 주세요):', e.message);
   }
+}
+
+// 참여 확인: 칸(선공1~4, 후공1~4)마다 따로 묻는다 (시험 모드에선 한 사람이 여러 칸)
+const slots = () => [
+  ...scrim.first.map((p, n) => ({ key: `first:${n}`, p, label: `선공 팀 · ${n + 1}세트 킬러` })),
+  ...scrim.second.map((p, n) => ({ key: `second:${n}`, p, label: `후공 팀 · ${n + 1}세트 킬러` })),
+];
+
+function confirmDm(slot) {
+  const ans = scrim.confirm[slot.key];
+  return {
+    content:
+      `📋 **${scrim.date} 데바데 내전**에 **${slot.label}**로 들어가 있어요. 참여하시나요?\n` +
+      `선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}` +
+      (ans === 'yes' ? '\n✅ 참여로 답했어요. 시작 전까지는 바꿀 수 있어요.' : ans === 'no' ? '\n❌ 불참으로 답했어요. 시작 전까지는 바꿀 수 있어요.' : ''),
+    components: [
+      row(
+        btn(`c:${scrim.token}:${slot.key}:yes`, '참여', ans === 'yes' ? ButtonStyle.Success : ButtonStyle.Secondary),
+        btn(`c:${scrim.token}:${slot.key}:no`, '불참', ans === 'no' ? ButtonStyle.Danger : ButtonStyle.Secondary),
+      ),
+    ],
+  };
+}
+
+async function askConfirm(client) {
+  const failed = [];
+  for (const slot of slots()) {
+    try {
+      await (await client.users.fetch(slot.p.id)).send(confirmDm(slot));
+    } catch {
+      failed.push(slot.p.name);
+    }
+  }
+  return failed;
+}
+
+async function activate(client) {
+  scrim.pending = false;
+  saveState();
+  const lines = Array.from({ length: GAME_COUNT }, (_, k) => `${gameLabel(k)}: 킬러 ${scrim.lineup(k).killer.name}`);
+  if (panel)
+    await flash(client, panel.channelId,
+      `📋 **${scrim.date} 내전** 시작!${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n` +
+      lines.join('\n') + (scrim.managers.length ? `\n운영진: ${scrim.managers.map((m) => `<@${m}>`).join(', ')}` : '') +
+      '\n판이 끝날 때마다 운영진이 패널의 **경기 종료**를 눌러 주세요.', 60_000);
+  await refreshPanel(client);
 }
 
 function channelText(game) {
@@ -456,6 +514,7 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     if (id === 'p:end' || id === 'p:endforce') {
       if (!scrim) return say(i, '진행 중인 내전이 없어요.');
+      if (scrim.pending) return say(i, '아직 참여 확인 중이에요.');
       const k = nextGame();
       if (k === -1) return say(i, '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.');
       if (id === 'p:end' && Date.now() - lastStart < 60_000) {
@@ -542,20 +601,48 @@ client.on(Events.InteractionCreate, async (i) => {
         scrim = new Scrim(today(), people(draft.first, '선공'), people(draft.second, '후공'));
         scrim.started = new Set();
         scrim.managers = draft.managers ?? [];
+        scrim.pending = true;
+        scrim.confirm = {};
+        scrim.token = Math.random().toString(36).slice(2, 8); // 예전 확인 DM 무효
         done = [];
         games.clear();
         drafts.delete(i.user.id);
         saveState();
-        await i.update({ content: '✅ 내전을 시작했어요.', components: [] });
-        later(i, 5_000);
-        const lines = Array.from({ length: GAME_COUNT }, (_, k) => `${gameLabel(k)}: 킬러 ${scrim.lineup(k).killer.name}`);
-        await flash(i.client, i.channelId,
-          `📋 **${scrim.date} 내전** 시작!${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n` +
-          lines.join('\n') + (scrim.managers.length ? `\n운영진: ${scrim.managers.map((m) => `<@${m}>`).join(', ')}` : '') +
-          '\n판이 끝날 때마다 운영진이 패널의 **경기 종료**를 눌러 주세요.', 60_000);
-        return refreshPanel(i.client);
+        await i.update({ content: '📨 8명에게 참여 확인 DM을 보내는 중이에요. 패널에서 확인 상황을 볼 수 있어요.', components: [] });
+        later(i, 10_000);
+        await refreshPanel(i.client);
+        const failed = await askConfirm(i.client);
+        if (failed.length && panel)
+          await flash(i.client, panel.channelId,
+            `⚠️ ${[...new Set(failed)].join(', ')}님에게 참여 확인 DM을 못 보냈어요. 서버 이름 → 개인정보 보호 설정에서 'DM 허용'을 켜 주세요. 운영자는 **확인 없이 시작**을 누를 수도 있어요.`, 3 * 60_000);
+        return;
       }
       return;
+    }
+
+    // --- 참여 확인 ---
+    if (id === 'p:forcestart') {
+      if (!scrim?.pending) return say(i, '참여 확인 중인 내전이 없어요.');
+      await say(i, '확인 없이 시작했어요.');
+      return activate(i.client);
+    }
+    if (id.startsWith('c:')) {
+      const [, token, team, n, ans] = id.split(':');
+      const key = `${team}:${n}`;
+      const slot = scrim && scrim.token === token ? slots().find((x) => x.key === key) : null;
+      if (!slot) return i.update({ content: '이 참여 확인은 끝났거나 명단이 바뀌었어요.', components: [] });
+      if (slot.p.id !== i.user.id) return i.reply({ content: '다른 사람의 참여 확인이에요.' });
+      if (!scrim.pending) return i.update({ content: `✅ ${scrim.date} 내전은 이미 시작했어요.`, components: [] });
+      scrim.confirm[key] = ans === 'yes' ? 'yes' : 'no';
+      saveState();
+      await i.update(confirmDm(slot));
+      if (ans !== 'yes') {
+        try {
+          await (await i.client.users.fetch(ORGANIZER_ID)).send(`❌ ${slot.p.name}님이 ${scrim.date} 내전 **불참**을 눌렀어요. 패널의 **내전 시작**으로 명단을 바꿔 주세요.`);
+        } catch {}
+      }
+      if (slots().every((x) => scrim.confirm[x.key] === 'yes')) return activate(i.client);
+      return refreshPanel(i.client);
     }
 
     // --- 운영진 바꾸기 ---
