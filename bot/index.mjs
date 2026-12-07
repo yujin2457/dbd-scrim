@@ -333,16 +333,19 @@ function randomTeamsPage(draft, warn = '') {
     );
   const ready = draft.teamA.length === 4 && draft.teamB.length === 4;
   return {
-    content: startHeader('3/3', '랜덤 배정') + '\nA팀(선공)과 B팀(후공) 4명씩 골라 주세요. 세트별 킬러 순서는 봇이 랜덤으로 정해요.' + (warn ? `\n⚠️ ${warn}` : ''),
-    components: [pick('teamA', 'A팀(선공)'), pick('teamB', 'B팀(후공)'), row(btn('s:to:mode', '◀ 공격 순서'), btn('s:shuffle', '🎲 랜덤 배정', ButtonStyle.Primary, !ready))],
+    content: startHeader('3/3', '랜덤 배정') + '\n두 팀을 4명씩 골라 주세요. 어느 팀이 선공할지와 세트별 킬러 순서는 봇이 랜덤으로 정해요.' + (warn ? `\n⚠️ ${warn}` : ''),
+    components: [pick('teamA', '1팀'), pick('teamB', '2팀'), row(btn('s:to:mode', '◀ 공격 순서'), btn('s:shuffle', '🎲 랜덤 배정', ButtonStyle.Primary, !ready))],
   };
 }
 
 // 랜덤 배정 결과
 function randomResultPage(draft) {
   const lines = [1, 2, 3, 4].map((n) => `${n}세트 · 선공 킬러 **${optLabel(draft.first[n - 1])}** / 후공 킬러 **${optLabel(draft.second[n - 1])}**`);
+  const [f, sc] = draft.firstTeam === 'teamA' ? ['1팀', '2팀'] : ['2팀', '1팀'];
   return {
-    content: startHeader('3/3', '랜덤 배정 결과') + '\n🎲 이렇게 정해졌어요.\n' + lines.join('\n'),
+    content:
+      startHeader('3/3', '랜덤 배정 결과') +
+      `\n🎲 **${f}**이 선공(A팀), **${sc}**이 후공(B팀)이에요.\n` + lines.join('\n'),
     components: [row(btn('s:to:random', '◀ 팀 다시 고르기'), btn('s:shuffle', '🎲 다시 뽑기'), btn('s:go', '✅ 이대로 시작', ButtonStyle.Success))],
   };
 }
@@ -673,11 +676,13 @@ client.on(Events.InteractionCreate, async (i) => {
         return i.update(randomTeamsPage(draft));
       }
       if (id === 's:shuffle') {
-        if (draft.teamA.length !== 4 || draft.teamB.length !== 4) return i.update(randomTeamsPage(draft, 'A팀과 B팀을 4명씩 골라 주세요.'));
+        if (draft.teamA.length !== 4 || draft.teamB.length !== 4) return i.update(randomTeamsPage(draft, '1팀과 2팀을 4명씩 골라 주세요.'));
         if (!TEST_MODE && new Set([...draft.teamA, ...draft.teamB]).size !== 8)
           return i.update(randomTeamsPage(draft, '두 팀에 같은 사람이 있어요. 8명을 서로 다르게 골라 주세요.'));
-        draft.first = shuffle(draft.teamA);
-        draft.second = shuffle(draft.teamB);
+        draft.firstTeam = Math.random() < 0.5 ? 'teamA' : 'teamB'; // 선공 팀도 랜덤
+        const other = draft.firstTeam === 'teamA' ? 'teamB' : 'teamA';
+        draft.first = shuffle(draft[draft.firstTeam]);
+        draft.second = shuffle(draft[other]);
         return i.update(randomResultPage(draft));
       }
       if (id === 's:go') {
