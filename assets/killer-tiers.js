@@ -1,9 +1,11 @@
-export const TIER_VALUE = { SS: 100, S: 80, A+: 60, A: 50, B: 30, C: 0, D: -30, E: -40, F: -50};
+// 킬러 강약 티어표 (점수(임시) 탭의 킬러 종류 보정 출발점, 2026-12-07 유영재가 정함). 값은 Elo 보정 점수.
+// 티어 값에서 시작하고, 기록이 쌓이면 실제 결과 쪽으로 조금씩 옮겨 간다. 이름에 + 같은 기호가 있으면 따옴표로 감싼다.
+export const TIER_VALUE = { SS: 100, S: 80, 'A+': 60, A: 50, B: 30, C: 0, D: -30, E: -40, F: -50};
 
 export const KILLER_TIERS = {
   SS: ['너스', '블라이트'],
   S: ['슬래셔', '힐빌리'],
-  A+: ['어둠의 군주', '심판', '구울'],
+  'A+': ['어둠의 군주', '심판', '구울'],
   A: ['스피릿', '퍼스트', '끄라스', '쌍둥이'],
   B: ['제노모프', '처형자'],
   C: ['테리파이어', '특이점', '리치', '미지의 존재', '수도사',],
@@ -13,4 +15,4 @@ export const KILLER_TIERS = {
 };
 
 const TIER_OF = Object.fromEntries(Object.entries(KILLER_TIERS).flatMap(([t, names]) => names.map((n) => [n, t])));
-export const tierOf = (name) => TIER_OF[name] ?? 'B';
+export const tierOf = (name) => TIER_OF[name] ?? 'C'; // 표에 없는 킬러는 보정 0(C)
