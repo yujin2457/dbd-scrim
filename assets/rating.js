@@ -1,8 +1,9 @@
 // 점수(임시): 생존자·킬러 레이팅
 // 한 게임 = 킬러 1명 vs 생존자 4명. 모두 1000점에서 시작한다.
 // 생존자가 살아남을 확률 = σ(기준값 + 생존자 실력 − 킬러 실력)  (Elo 눈금: 400점 차 = 10배)
-// - 결과창 기록 게임: 생존자마다 탈출(1)/사망(0)을 따로 본다 → 같은 판 안에서도 점수가 갈린다.
-// - 간단 기록 게임: 생존자는 상대 팀 4명 전원. 4명 평균 실력으로 "4 − 킬 수"명이 살았다고 본다.
+// - 생존자 점수는 팀 결과로 본다: 생존자 4명 평균 실력으로 "4 − 킬 수"명이 살았다고 보고, 4명이 같은 결과를 받는다.
+//   (개인 탈출로 보면 어그로를 끌다 죽은 사람이 손해를 봐서, 2026-12-07 사용자와 상의해 팀 결과로 정함)
+// - 간단 기록 게임은 생존자 이름이 없으므로 상대 팀 4명 전원을 생존자로 본다.
 // 판이 적어서 매 판 갱신(게임 순서에 따라 결과가 달라짐) 대신 전체 게임을 한 번에 맞춘다
 // (Bradley-Terry + 정규화). 정규화 때문에 판수가 적은 사람은 1000점 쪽으로 당겨진다.
 import { SURVIVORS_PER_GAME, isSimple, isEscaped, killsOf } from './stats.js';
@@ -29,8 +30,8 @@ export function ratings(data) {
     if (!team.length) continue;
     const killer = g.killer.player;
     games.push({ g, team, killer, alive: SURVIVORS_PER_GAME - killsOf(g) });
-    if (isSimple(g)) obs.push({ team, killer, n: SURVIVORS_PER_GAME, y: SURVIVORS_PER_GAME - killsOf(g) });
-    else for (const s of g.survivors) obs.push({ team: [s.player], killer, n: 1, y: isEscaped(s) ? 1 : 0 });
+    // 생존자 4명이 팀 결과("4 − 킬 수"명 생존)를 함께 받는다. 어그로를 끌다 혼자 죽은 사람도 팀이 산 만큼 인정받는다.
+    obs.push({ team, killer, n: SURVIVORS_PER_GAME, y: SURVIVORS_PER_GAME - killsOf(g) });
   }
 
   const S = {}, K = {};
