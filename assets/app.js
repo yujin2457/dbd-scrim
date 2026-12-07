@@ -393,7 +393,7 @@ function viewRating() {
       <td class="n">${i + 1}</td><td>${playerLink(o.player)}</td>
       <td class="n" data-v="${o.rating}"><span${lowBoth(o)}><b>${Math.round(o.rating)}</b> ${diff(o.rating)}</span></td>
       <td class="n" data-v="${o.survivor}">${Math.round(o.survivor)}</td><td class="n" data-v="${o.killer}">${Math.round(o.killer)}</td>
-      <td class="n">${o.survivorGames}</td><td class="n">${o.killerGames}</td></tr>`).join('')}</tbody>
+      <td class="n">${o.recentSurvivorGames}</td><td class="n">${o.killerGames}</td></tr>`).join('')}</tbody>
   </table></div>
   </section>
   <div class="split-col rating"><section>
