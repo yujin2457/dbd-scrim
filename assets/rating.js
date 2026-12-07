@@ -37,12 +37,13 @@ const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
 export const DETAIL_WEIGHT = 2;
 // 생존자 표의 '판수'는 이 날짜 이후 내전만 센다 (표시만, 점수 계산에는 전체 게임 사용)
 export const SHOWN_GAMES_FROM = '2026-12-05';
-// 생존자 기여도 비중: 엠블럼 > 탈출 > 투표 > 블러드포인트 (2026-12-07 사용자 결정). 없는 항목은 빼고 나머지끼리 다시 나눈다.
-export const CONTRIB_WEIGHTS = { emblems: 0.4, escape: 0.25, votes: 0.2, bloodpoints: 0.15 };
-// 엠블럼: 결과창 4개 중 빛의 인도자(objective)·자애로움(altruism)·도망자(boldness)만 쓴다(강인함은 탈출과 겹쳐서 제외). 없음 0 / 바랜 빛 1 / 희미한 빛 2 / 찬란한 빛 3 / 핏빛 4
-export const EMBLEM_KEYS = ['objective', 'altruism', 'boldness'];
-const EMBLEM_MAX = 4;
-const hasEmblems = (s) => s.emblems != null && EMBLEM_KEYS.every((k) => Number.isInteger(s.emblems[k]));
+// 생존자 기여도 비중: 카테고리 BP > 탈출 > 투표 > 블러드포인트 (2026-12-07 사용자 결정). 없는 항목은 빼고 나머지끼리 다시 나눈다.
+export const CONTRIB_WEIGHTS = { cats: 0.4, escape: 0.25, votes: 0.2, bloodpoints: 0.15 };
+// 카테고리 BP: 생존자 본인 결과창의 목표·이타심·대담함 블러드포인트(각 0~10,000). 생존은 탈출과 겹쳐서 제외.
+// 사설 게임에서는 엠블럼 창이 안 떠서 엠블럼 대신 쓴다 (2026-12-07 사용자 결정).
+export const CAT_KEYS = ['objective', 'altruism', 'boldness'];
+const CAT_MAX = 10000;
+const hasCats = (s) => s.cats != null && CAT_KEYS.every((k) => Number.isInteger(s.cats[k]));
 // 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
 // 올킬을 못 하면 생존자가 발전기를 다 돌리고 나간 것이라 남은 발전기에 의미가 없다.
 // 킬러 몫 = (킬 수 + 올킬이면 남은 발전기/5) / 5. 남은 발전기 5개 = 1킬 가치.
@@ -61,7 +62,7 @@ function credits(g, team, gensLeft) {
   const full = g.survivors.length === team.length;
   for (const s of g.survivors) {
     s._esc = isEscaped(s) ? 1 : 0;
-    s._emb = hasEmblems(s) ? EMBLEM_KEYS.reduce((a, k) => a + s.emblems[k], 0) / (EMBLEM_KEYS.length * EMBLEM_MAX) : null;
+    s._cat = hasCats(s) ? CAT_KEYS.reduce((a, k) => a + s.cats[k], 0) / (CAT_KEYS.length * CAT_MAX) : null;
   }
   const ratios = (key, ok) => {
     if (!full || !g.survivors.every(ok)) return null;
@@ -70,11 +71,11 @@ function credits(g, team, gensLeft) {
   };
   const bp = ratios('score', (s) => s.score > 0);
   const vote = ratios('votes', (s) => Number.isInteger(s.votes));
-  const emb = ratios('_emb', (s) => s._emb != null);
+  const cat = ratios('_cat', (s) => s._cat != null);
   // 탈출: 탈출 1, 사망 0을 팀 평균 대비 비율로. 아무도 탈출 못 했으면 모두 1(차이 없음).
   const esc = full ? (ratios('_esc', () => true) ?? Object.fromEntries(g.survivors.map((s) => [s.player, 1]))) : null;
-  // 있는 항목끼리 비중을 다시 나눈다 (예: 엠블럼·투표 없으면 탈출 62.5 : 블러드포인트 37.5)
-  const parts = [[emb, CONTRIB_WEIGHTS.emblems], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes], [bp, CONTRIB_WEIGHTS.bloodpoints]].filter(([x]) => x);
+  // 있는 항목끼리 비중을 다시 나눈다 (예: 카테고리 BP·투표 없으면 탈출 62.5 : 블러드포인트 37.5)
+  const parts = [[cat, CONTRIB_WEIGHTS.cats], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes], [bp, CONTRIB_WEIGHTS.bloodpoints]].filter(([x]) => x);
   const total = parts.reduce((a, [, w]) => a + w, 0);
   const out = {};
   for (const p of team) {
