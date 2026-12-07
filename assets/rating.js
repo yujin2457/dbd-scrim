@@ -30,16 +30,17 @@ function survivorTeam(data, g) {
 // 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문 (2026-12-07 사용자 의견).
 const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
 export const VOTE_WEIGHT = 0.7; // 투표와 블러드포인트가 둘 다 있을 때 투표 비중
-// 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)도 킬러 성과로 본다 (2026-12-07 사용자 요청).
-// 킬러 몫 = 80% × 킬 수/4 + 20% × 남은 발전기/5. 같은 올킬이라도 발전기를 3개 남기면 0개일 때보다 더 받는다.
-// 생존자 팀은 1 − 킬러 몫을 받으므로, 발전기를 많이 돌린 생존자 팀도 그만큼 인정받는다.
-// 기록이 없는 게임은 기록된 게임의 평균을 남았다고 본다 (기록이 8판 미만이면 2개로 본다).
-export const GEN_WEIGHT = 0.2;
+// 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
+// 올킬을 못 하면 생존자가 발전기를 다 돌리고 나간 것이라 남은 발전기에 의미가 없다.
+// 킬러 몫 = (킬 수 + 올킬이면 남은 발전기/5) / 5. 남은 발전기 5개 = 1킬 가치.
+//   2킬 0.4 · 3킬 0.6 · 올킬+0개 0.8 · 올킬+3개 0.92 · 올킬+5개 1.0
+// 생존자 팀은 1 − 킬러 몫을 받는다. 남은 발전기 기록이 없는 올킬은 기록된 올킬의 평균(5판 미만이면 1개)으로 본다.
 export const GENS = 5;
-const DEFAULT_GENS_LEFT = 2;
-const MIN_GEN_RECORDS = 8;
+const DEFAULT_GENS_LEFT = 1;
+const MIN_GEN_RECORDS = 5;
 const hasGens = (g) => Number.isInteger(g.gensLeft);
-const killerShare = (g, gensLeft) => (1 - GEN_WEIGHT) * killsOf(g) / SURVIVORS_PER_GAME + GEN_WEIGHT * gensLeft / GENS;
+const isAllKill = (g) => killsOf(g) === SURVIVORS_PER_GAME;
+const killerShare = (g, gensLeft) => (killsOf(g) + (isAllKill(g) ? gensLeft / GENS : 0)) / (SURVIVORS_PER_GAME + 1);
 
 function credits(g, team, gensLeft) {
   const base = 1 - killerShare(g, gensLeft);
@@ -63,7 +64,7 @@ function credits(g, team, gensLeft) {
 export function ratings(data) {
   const games = [];
   const obs = []; // { p: 생존자, killer: 킬러 담당자, ch: 킬러 종류, y: 받은 몫 0~1 }
-  const recorded = data.games.filter(hasGens);
+  const recorded = data.games.filter((g) => hasGens(g) && isAllKill(g));
   const defaultGens = recorded.length >= MIN_GEN_RECORDS ? recorded.reduce((a, g) => a + g.gensLeft, 0) / recorded.length : DEFAULT_GENS_LEFT;
   for (const g of data.games) {
     const team = survivorTeam(data, g);
@@ -139,9 +140,9 @@ export function ratings(data) {
   const charGames = {};
   for (const { g } of games) charGames[g.killer.character] = (charGames[g.killer.character] ?? 0) + 1;
   const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)],
-    // 예상 킬 수: 평균 실력(1000점) 생존자 4명 vs 평균 실력 킬러 담당자일 때, 남은 발전기는 평균으로 두고 킬 수로 바꾼 값
+    // 예상 킬 수: 평균 실력(1000점) 생존자 4명 vs 평균 실력 킬러 담당자일 때 킬러 몫을 킬 수로 바꾼 값 (올킬 발전기 보너스 포함, 최대 4)
     expectedKills: Math.min(SURVIVORS_PER_GAME, Math.max(0,
-      SURVIVORS_PER_GAME * ((1 - sigmoid(b - c)) - GEN_WEIGHT * defaultGens / GENS) / (1 - GEN_WEIGHT))) }))
+      (SURVIVORS_PER_GAME + 1) * (1 - sigmoid(b - c)))) }))
     .sort((x, y) => y.adj - x.adj);
 
   // 종합 점수 = 생존자 점수와 킬러 점수의 평균. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(1판에 4명이 4점을 나눠 막음)을
