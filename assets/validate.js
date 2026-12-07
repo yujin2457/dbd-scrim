@@ -49,6 +49,7 @@ export function validate(data) {
       if (!RESULTS.has(s.result)) errs.push(`${where}: 생존자 ${s.player} 결과 값 "${s.result}"`);
       if (s.score != null && !(Number.isInteger(s.score) && s.score >= 0)) errs.push(`${where}: 생존자 ${s.player} 점수(score)는 0 이상 정수`);
       if (s.votes != null && !(Number.isInteger(s.votes) && s.votes >= 0 && s.votes <= 3)) errs.push(`${where}: 생존자 ${s.player} 추천 표(votes)는 0~3`);
+      if (s.emblems != null && !['objective', 'altruism', 'boldness'].every((k) => Number.isInteger(s.emblems[k]) && s.emblems[k] >= 0 && s.emblems[k] <= 4)) errs.push(`${where}: 생존자 ${s.player} 엠블럼(emblems)은 빛의 인도자(objective)·자애로움(altruism)·도망자(boldness) 각각 0~4`);
       checkLoadout(errs, `${where} 생존자 ${s.player}`, s.perks, s.addons);
     }
     if (g.survivors.some((s) => s.votes != null)) {
