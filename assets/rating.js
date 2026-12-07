@@ -74,24 +74,23 @@ function credits(g, team, gensLeft) {
   };
   const bp = ratios('score', (s) => s.score > 0);
   const vote = ratios('votes', (s) => Number.isInteger(s.votes));
-  // 카테고리 BP는 캡처를 보낸 사람끼리만 비교한다. 일부만 보냈으면 못 보낸 사람은 그 판에서 생존자 점수가 안 바뀐다
-  // (킬러 쪽에는 팀 몫 그대로 반영). 2026-12-07 사용자 결정.
+  // 카테고리 BP는 캡처를 보낸 사람끼리만 비교한다. 못 보낸 사람은 기존처럼 킬러 결과창 블러드포인트(4명 평균 대비)로 계산 (2026-12-07 사용자 결정).
   const sent = full ? g.survivors.filter((s) => s._cat != null) : [];
-  const partial = sent.length > 0 && sent.length < team.length;
-  const skip = new Set(partial ? g.survivors.filter((s) => s._cat == null).map((s) => s.player) : []);
   const catMean = sent.reduce((a, s) => a + s._cat, 0) / (sent.length || 1);
   const cat = sent.length && catMean > 0 ? Object.fromEntries(sent.map((s) => [s.player, s._cat / catMean])) : null;
   // 탈출: 탈출 1, 사망 0을 팀 평균 대비 비율로. 아무도 탈출 못 했으면 모두 1(차이 없음).
   const esc = full ? (ratios('_esc', () => true) ?? Object.fromEntries(g.survivors.map((s) => [s.player, 1]))) : null;
   // 있는 항목끼리 비중을 다시 나눈다 (예: 투표 없으면 BP 77.8 : 탈출 22.2)
-  const parts = [[cat ?? bp, CONTRIB_WEIGHTS.bloodpoints], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes]].filter(([x]) => x);
-  const total = parts.reduce((a, [, w]) => a + w, 0);
+  const bpOf = cat || bp ? Object.fromEntries(team.map((p) => [p, cat?.[p] ?? bp?.[p]]).filter(([, x]) => x != null)) : null;
+  const parts = [[bpOf, CONTRIB_WEIGHTS.bloodpoints], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes]].filter(([x]) => x);
   const out = {};
   for (const p of team) {
-    const r = !skip.has(p) && total ? parts.reduce((a, [x, w]) => a + (w / total) * x[p], 0) : 1;
+    const mine = parts.filter(([x]) => x[p] != null); // 그 사람에게 없는 항목은 빼고 다시 나눈다
+    const t = mine.reduce((a, [, w]) => a + w, 0);
+    const r = t ? mine.reduce((a, [x, w]) => a + (w / t) * x[p], 0) : 1;
     out[p] = Math.min(1, Math.max(0, base + CONTRIB * (r - 1)));
   }
-  return { out, skip };
+  return out;
 }
 
 export function ratings(data) {
@@ -106,8 +105,7 @@ export function ratings(data) {
     const alive = SURVIVORS_PER_GAME - killsOf(g);
     games.push({ g, team, killer, alive });
     const ch = g.killer.character;
-    const { out, skip } = credits(g, team, hasGens(g) ? g.gensLeft : defaultGens);
-    for (const [p, y] of Object.entries(out)) obs.push({ p, killer, ch, y, w: isSimple(g) ? 1 : DETAIL_WEIGHT, skipS: skip.has(p) });
+    for (const [p, y] of Object.entries(credits(g, team, hasGens(g) ? g.gensLeft : defaultGens))) obs.push({ p, killer, ch, y, w: isSimple(g) ? 1 : DETAIL_WEIGHT });
   }
 
   // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
@@ -128,7 +126,7 @@ export function ratings(data) {
     for (const o of obs) {
       const r = o.w * (o.y - pred(o)); // 결과창 판은 DETAIL_WEIGHT배로 반영
       gb += r;
-      if (!o.skipS) gS[o.p] += r; // 캡처를 못 보낸 생존자는 그 판으로 점수가 안 바뀜
+      gS[o.p] += r;
       gK[o.killer] -= r;
       gC[o.ch] -= r;
     }
