@@ -416,9 +416,10 @@ function viewRating() {
   </table></div>
   <h2>킬러 종류 보정</h2>
   <div class="scroll"><table class="sortable">
-    <thead><tr><th>킬러</th><th class="n">보정</th><th class="n">판수</th></tr></thead>
+    <thead><tr><th>킬러</th><th class="n">티어</th><th class="n">보정</th><th class="n">판수</th></tr></thead>
     <tbody>${r.characters.map((c) => `<tr>
       <td><div class="with-ico">${icon('killers', c.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(c.name)}">${esc(c.name)}</a></div></td>
+      <td class="n" data-v="${-c.base}">${c.tier}</td>
       <td class="n" data-v="${c.adj}"><span${low(c.games)}>${c.adj >= 0.5 ? '+' : ''}${Math.round(c.adj)}</span></td>
       <td class="n">${c.games}</td></tr>`).join('')}</tbody>
   </table></div>
@@ -427,7 +428,7 @@ function viewRating() {
     <li>모두 ${RATING_BASE}점에서 시작합니다. 한 게임은 킬러 1명과 생존자 4명의 대결로 봅니다.</li>
     <li>강한 킬러 상대로 살아남으면 생존자 점수가 많이 오르고, 약한 킬러 상대로 죽으면 많이 내려갑니다. 킬러는 그 반대입니다.</li>
     <li>종합 점수는 생존자 점수와 킬러 점수의 평균입니다. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(4명이 함께 4점을 막음)을 하므로 팀 점수에 걸린 몫이 양쪽 같다고 봅니다.</li>
-    <li>킬러 종류 보정: 기록에서 킬러마다 강약을 함께 계산합니다(+면 강한 킬러). 강한 킬러로 킬을 내면 킬러 점수가 덜 오르고, 강한 킬러 상대로 살아남으면 생존자 점수가 더 오릅니다. 킬러마다 판이 적어서 0 쪽으로 세게 당겨 둡니다.</li>
+    <li>킬러 종류 보정(+면 강한 킬러): 우리가 정한 티어표(S +100, A +50, B 0, C −50)에서 시작하고, 기록이 쌓이면 실제 결과 쪽으로 조금씩 옮겨 갑니다. 강한 킬러로 킬을 내면 킬러 점수가 덜 오르고, 강한 킬러 상대로 살아남으면 생존자 점수가 더 오릅니다.</li>
     <li>생존자 점수는 팀 결과(살아남은 인원 = 4 − 킬 수)를 기본으로 합니다. 결과창 점수(블러드포인트)가 기록된 게임은 팀 평균보다 점수가 높은 사람이 더 많이, 낮은 사람이 더 적게 받습니다. 그래서 어그로를 끌다 죽어도 기여가 크면 탈출한 동료보다 더 오를 수 있습니다.</li>
     <li>생존자끼리 추천 투표(본인 제외, 익명, 1인 1표)를 한 게임은 기여도를 투표 70%, 블러드포인트 30%로 봅니다. 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문입니다.</li>
     <li>결과창 점수도 투표도 없는 게임(킬 수만 기록한 게임 포함)은 생존자 4명이 팀 결과를 똑같이 받습니다.</li>

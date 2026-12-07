@@ -7,11 +7,12 @@
 // 판이 적어서 매 판 갱신(게임 순서에 따라 결과가 달라짐) 대신 전체 게임을 한 번에 맞춘다
 // (Bradley-Terry + 정규화). 정규화 때문에 판수가 적은 사람은 1000점 쪽으로 당겨진다.
 import { SURVIVORS_PER_GAME, isSimple, isEscaped, killsOf } from './stats.js';
+import { TIER_VALUE, tierOf } from './killer-tiers.js';
 
 export const RATING_BASE = 1000;
 const ELO = 400 / Math.LN10; // 자연로그 단위 → Elo 점수
 const PRIOR_SD = 0.75; // 실력 차이의 사전 분포 (Elo로 약 130점)
-const CHAR_SD = 0.5; // 킬러 종류 차이의 사전 분포 (Elo로 약 87점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
+const CHAR_SD = 0.35; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 60점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
 const ITER = 3000;
 const LR = 0.05;
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
@@ -62,9 +63,10 @@ export function ratings(data) {
   }
 
   // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
-  // 강한 킬러 상대로 살아남은 생존자가 더 인정받는다. 판이 적은 킬러는 0 쪽으로 더 세게 당긴다.
+  // 강한 킬러 상대로 살아남은 생존자가 더 인정받는다. 출발점은 우리 티어표(killer-tiers.js)이고, 판이 적은 킬러는 티어 값 쪽으로 세게 당긴다.
   const S = {}, K = {}, C = {};
-  for (const o of obs) { S[o.p] ??= 0; K[o.killer] ??= 0; C[o.ch] ??= 0; }
+  const C0 = (ch) => TIER_VALUE[tierOf(ch)] / ELO; // 티어표 출발값 (자연로그 단위)
+  for (const o of obs) { S[o.p] ??= 0; K[o.killer] ??= 0; C[o.ch] ??= C0(o.ch); }
   let b = 0;
   const pred = (o) => sigmoid(b + S[o.p] - K[o.killer] - C[o.ch]);
   // 경사 상승으로 최대 사후 확률 추정 (변수가 수십 개뿐이라 순식간에 끝난다)
@@ -74,7 +76,7 @@ export function ratings(data) {
     let gb = 0;
     for (const p in S) gS[p] = -S[p] / PRIOR_SD ** 2;
     for (const p in K) gK[p] = -K[p] / PRIOR_SD ** 2;
-    for (const c in C) gC[c] = -C[c] / CHAR_SD ** 2;
+    for (const c in C) gC[c] = -(C[c] - C0(c)) / CHAR_SD ** 2;
     for (const o of obs) {
       const r = o.y - pred(o);
       gb += r;
@@ -121,7 +123,7 @@ export function ratings(data) {
   // 킬러 종류 보정: 판수와 함께 Elo 눈금으로 (+면 강한 킬러)
   const charGames = {};
   for (const { g } of games) charGames[g.killer.character] = (charGames[g.killer.character] ?? 0) + 1;
-  const characters = Object.entries(C).map(([name, c]) => ({ name, games: charGames[name], adj: c * ELO }))
+  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)] }))
     .sort((x, y) => y.adj - x.adj);
 
   // 종합 점수 = 생존자 점수와 킬러 점수의 평균. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(1판에 4명이 4점을 나눠 막음)을
