@@ -220,7 +220,7 @@ function channelText(game) {
 }
 
 const SHOT_HINT = '📸 결과창(점수판) 캡처는 이 DM에 사진으로 보내 주세요. 블러드포인트는 킬러 결과창으로 기록해요.';
-const SURV_HINT = '📸 **랭크 화면**(엠블럼 4개가 다 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
+const SURV_HINT = '📸 **본인 결과창**(목표·생존·이타심·대담함 블러드포인트가 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
 
 function survivorDm(uid, game, slot) {
   return {
@@ -488,7 +488,7 @@ async function saveShots(msg) {
       console.error('캡처 저장 실패:', e.message);
     }
   }
-  await msg.reply(saved ? `📸 **${game.label}** ${role === '킬러' ? '결과창' : '랭크 화면'} ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
+  await msg.reply(saved ? `📸 **${game.label}** 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
 }
 
 async function stopScrim(client) {
