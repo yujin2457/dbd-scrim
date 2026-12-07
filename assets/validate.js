@@ -37,6 +37,7 @@ export function validate(data) {
     const survTeam = m.teams[g.killerTeam === 'A' ? 'B' : 'A'] ?? [];
     if (!killerTeam.includes(g.killer.player)) errs.push(`${where}: 킬러 담당자가 킬러 팀 멤버가 아님`);
     checkLoadout(errs, where + ' 킬러', g.killer.perks, g.killer.addons);
+    if (g.gensLeft != null && !(Number.isInteger(g.gensLeft) && g.gensLeft >= 0 && g.gensLeft <= 5)) errs.push(`${where}: 남은 발전기(gensLeft)는 0~5`);
     if (g.survivors.length === 0) {
       // 간단 기록: 킬 수만 있음
       if (!(Number.isInteger(g.kills) && g.kills >= 0 && g.kills <= 4)) errs.push(`${where}: 간단 기록은 킬 수(kills) 0~4가 필요함`);
