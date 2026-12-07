@@ -1,0 +1,139 @@
+// 점수(임시): 생존자·킬러 레이팅
+// 한 게임 = 킬러 1명 vs 생존자 4명. 모두 1000점에서 시작한다.
+// 생존자가 살아남을 확률 = σ(기준값 + 생존자 실력 − 킬러 실력)  (Elo 눈금: 400점 차 = 10배)
+// - 생존자 점수는 팀 결과("4 − 킬 수"명 생존)를 기본으로, 결과창 점수(블러드포인트)로 기여도만큼 나눠 받는다.
+//   (개인 탈출로 보면 어그로를 끌다 죽은 사람이 손해를 봐서, 2026-12-07 사용자 요청으로 기여도 방식으로 정함)
+// - 간단 기록 게임은 생존자 이름이 없으므로 상대 팀 4명 전원을 생존자로 본다.
+// 판이 적어서 매 판 갱신(게임 순서에 따라 결과가 달라짐) 대신 전체 게임을 한 번에 맞춘다
+// (Bradley-Terry + 정규화). 정규화 때문에 판수가 적은 사람은 1000점 쪽으로 당겨진다.
+import { SURVIVORS_PER_GAME, isSimple, isEscaped, killsOf } from './stats.js';
+import { TIER_VALUE, tierOf } from './killer-tiers.js';
+
+export const RATING_BASE = 1000;
+const ELO = 400 / Math.LN10; // 자연로그 단위 → Elo 점수
+const PRIOR_SD = 0.75; // 실력 차이의 사전 분포 (Elo로 약 130점)
+const CHAR_SD = 0.35; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 60점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
+const ITER = 3000;
+const LR = 0.05;
+const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+
+// 게임마다 생존자 명단: 결과창 기록은 그대로, 간단 기록은 상대 팀 4명
+function survivorTeam(data, g) {
+  if (!isSimple(g)) return g.survivors.map((s) => s.player);
+  const m = data.matches.find((x) => x.id === g.match);
+  return m?.teams[g.killerTeam === 'A' ? 'B' : 'A'] ?? [];
+}
+
+// 생존자마다 받는 결과(0~1): 팀 결과(산 인원 / 4)를 기본으로, 결과창 점수(블러드포인트)가 있으면
+// 팀 평균보다 점수가 높은 만큼 더 받고 낮은 만큼 덜 받는다. 죽었어도 기여가 크면 탈출한 동료보다 더 받을 수 있다.
+// 생존자 추천 투표(votes: 받은 표 수, 본인 제외 익명 1인 1표)가 있으면 투표를 더 크게 본다.
+// 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문 (2026-12-07 사용자 의견).
+const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
+export const VOTE_WEIGHT = 0.7; // 투표와 블러드포인트가 둘 다 있을 때 투표 비중
+function credits(g, team, alive) {
+  const base = alive / SURVIVORS_PER_GAME;
+  const full = g.survivors.length === team.length;
+  const ratios = (key, ok) => {
+    if (!full || !g.survivors.every(ok)) return null;
+    const mean = g.survivors.reduce((a, s) => a + s[key], 0) / team.length;
+    return mean > 0 ? Object.fromEntries(g.survivors.map((s) => [s.player, s[key] / mean])) : null;
+  };
+  const bp = ratios('score', (s) => s.score > 0);
+  const vote = ratios('votes', (s) => Number.isInteger(s.votes));
+  const w = vote && bp ? VOTE_WEIGHT : vote ? 1 : 0;
+  const out = {};
+  for (const p of team) {
+    const r = vote || bp ? w * (vote?.[p] ?? 0) + (1 - w) * (bp?.[p] ?? 0) : 1;
+    out[p] = Math.min(1, Math.max(0, base + CONTRIB * (r - 1)));
+  }
+  return out;
+}
+
+export function ratings(data) {
+  const games = [];
+  const obs = []; // { p: 생존자, killer: 킬러 담당자, ch: 킬러 종류, y: 받은 몫 0~1 }
+  for (const g of data.games) {
+    const team = survivorTeam(data, g);
+    if (!team.length) continue;
+    const killer = g.killer.player;
+    const alive = SURVIVORS_PER_GAME - killsOf(g);
+    games.push({ g, team, killer, alive });
+    const ch = g.killer.character;
+    for (const [p, y] of Object.entries(credits(g, team, alive))) obs.push({ p, killer, ch, y });
+  }
+
+  // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
+  // 강한 킬러 상대로 살아남은 생존자가 더 인정받는다. 출발점은 우리 티어표(killer-tiers.js)이고, 판이 적은 킬러는 티어 값 쪽으로 세게 당긴다.
+  const S = {}, K = {}, C = {};
+  const C0 = (ch) => TIER_VALUE[tierOf(ch)] / ELO; // 티어표 출발값 (자연로그 단위)
+  for (const o of obs) { S[o.p] ??= 0; K[o.killer] ??= 0; C[o.ch] ??= C0(o.ch); }
+  let b = 0;
+  const pred = (o) => sigmoid(b + S[o.p] - K[o.killer] - C[o.ch]);
+  // 경사 상승으로 최대 사후 확률 추정 (변수가 수십 개뿐이라 순식간에 끝난다)
+  const people = obs.length || 1;
+  for (let it = 0; it < ITER; it++) {
+    const gS = {}, gK = {}, gC = {};
+    let gb = 0;
+    for (const p in S) gS[p] = -S[p] / PRIOR_SD ** 2;
+    for (const p in K) gK[p] = -K[p] / PRIOR_SD ** 2;
+    for (const c in C) gC[c] = -(C[c] - C0(c)) / CHAR_SD ** 2;
+    for (const o of obs) {
+      const r = o.y - pred(o);
+      gb += r;
+      gS[o.p] += r;
+      gK[o.killer] -= r;
+      gC[o.ch] -= r;
+    }
+    b += (LR * 10 * gb) / people;
+    for (const p in S) S[p] += LR * gS[p];
+    for (const p in K) K[p] += LR * gK[p];
+    for (const c in C) C[c] += LR * gC[c];
+  }
+  const toElo = (x) => RATING_BASE + x * ELO;
+
+  // 생존자별 판수·탈출, 같이 뛴 동료별 "그 판에서 생존자 팀이 기대보다 더 산 인원" 평균
+  const surv = {}, kil = {};
+  for (const { g, team, killer, alive } of games) {
+    const expected = team.reduce((a, p) => a + sigmoid(b + S[p] - K[killer] - C[g.killer.character]), 0);
+    const extra = alive - expected;
+    for (const p of team) {
+      const e = (surv[p] ??= { player: p, games: 0, soloGames: 0, escapes: 0, mates: {} });
+      e.games++;
+      const s = g.survivors.find((x) => x.player === p);
+      if (s) { e.soloGames++; if (isEscaped(s)) e.escapes++; }
+      for (const q of team) {
+        if (q === p) continue;
+        const m = (e.mates[q] ??= { player: q, games: 0, extra: 0 });
+        m.games++; m.extra += extra;
+      }
+    }
+    const k = (kil[killer] ??= { player: killer, games: 0, kills: 0 });
+    k.games++; k.kills += killsOf(g);
+  }
+  const survivors = Object.values(surv).map((e) => ({
+    ...e,
+    rating: toElo(S[e.player]),
+    mates: Object.values(e.mates).filter((m) => m.games >= 2)
+      .map((m) => ({ player: m.player, games: m.games, avg: m.extra / m.games }))
+      .sort((x, y) => y.avg - x.avg || y.games - x.games),
+  })).sort((x, y) => y.rating - x.rating);
+  const killers = Object.values(kil)
+    .map((e) => ({ ...e, rating: toElo(K[e.player]), avgKills: e.kills / e.games }))
+    .sort((x, y) => y.rating - x.rating);
+  // 킬러 종류 보정: 판수와 함께 Elo 눈금으로 (+면 강한 킬러)
+  const charGames = {};
+  for (const { g } of games) charGames[g.killer.character] = (charGames[g.killer.character] ?? 0) + 1;
+  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)] }))
+    .sort((x, y) => y.adj - x.adj);
+
+  // 종합 점수 = 생존자 점수와 킬러 점수의 평균. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(1판에 4명이 4점을 나눠 막음)을
+  // 하므로, 팀 점수에 걸린 몫이 양쪽 같다고 보고 반반으로 섞는다. 한쪽 기록이 없으면 그쪽은 1000점으로 본다.
+  const sBy = Object.fromEntries(survivors.map((e) => [e.player, e]));
+  const kBy = Object.fromEntries(killers.map((e) => [e.player, e]));
+  const overall = [...new Set([...Object.keys(sBy), ...Object.keys(kBy)])].map((p) => {
+    const sr = sBy[p]?.rating ?? RATING_BASE, kr = kBy[p]?.rating ?? RATING_BASE;
+    return { player: p, rating: (sr + kr) / 2, survivor: sr, killer: kr,
+      survivorGames: sBy[p]?.games ?? 0, killerGames: kBy[p]?.games ?? 0 };
+  }).sort((x, y) => y.rating - x.rating);
+  return { overall, survivors, killers, characters, baseEscape: sigmoid(b) };
+}
