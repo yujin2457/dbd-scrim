@@ -37,10 +37,11 @@ const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
 export const DETAIL_WEIGHT = 2;
 // 생존자 표의 '판수'는 이 날짜 이후 내전만 센다 (표시만, 점수 계산에는 전체 게임 사용)
 export const SHOWN_GAMES_FROM = '2026-12-05';
-// 생존자 기여도 비중: 카테고리 BP > 탈출 > 투표 > 블러드포인트 (2026-12-07 사용자 결정). 없는 항목은 빼고 나머지끼리 다시 나눈다.
-export const CONTRIB_WEIGHTS = { cats: 0.4, escape: 0.25, votes: 0.2, bloodpoints: 0.15 };
+// 생존자 기여도 비중: BP 50 : 탈출 30 : 투표 20 (2026-12-07 사용자 결정). 없는 항목은 빼고 나머지끼리 다시 나눈다.
+// BP는 카테고리 BP(cats)가 있으면 그것을, 없으면 킬러 결과창 블러드포인트(score)를 쓴다.
+export const CONTRIB_WEIGHTS = { bloodpoints: 0.5, escape: 0.3, votes: 0.2 };
 // 카테고리 BP: 생존자 본인 결과창의 목표·이타심·대담함 블러드포인트(각 0~10,000). 생존은 탈출과 겹쳐서 제외.
-// 사설 게임에서는 엠블럼 창이 안 떠서 엠블럼 대신 쓴다 (2026-12-07 사용자 결정).
+// 블러드포인트 총합보다 기여(목표·구출·체이스)를 더 잘 보여줘서 있으면 이쪽을 먼저 쓴다.
 export const CAT_KEYS = ['objective', 'altruism', 'boldness'];
 const CAT_MAX = 10000;
 const hasCats = (s) => s.cats != null && CAT_KEYS.every((k) => Number.isInteger(s.cats[k]));
@@ -74,8 +75,8 @@ function credits(g, team, gensLeft) {
   const cat = ratios('_cat', (s) => s._cat != null);
   // 탈출: 탈출 1, 사망 0을 팀 평균 대비 비율로. 아무도 탈출 못 했으면 모두 1(차이 없음).
   const esc = full ? (ratios('_esc', () => true) ?? Object.fromEntries(g.survivors.map((s) => [s.player, 1]))) : null;
-  // 있는 항목끼리 비중을 다시 나눈다 (예: 카테고리 BP·투표 없으면 탈출 62.5 : 블러드포인트 37.5)
-  const parts = [[cat, CONTRIB_WEIGHTS.cats], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes], [bp, CONTRIB_WEIGHTS.bloodpoints]].filter(([x]) => x);
+  // 있는 항목끼리 비중을 다시 나눈다 (예: 투표 없으면 BP 62.5 : 탈출 37.5)
+  const parts = [[cat ?? bp, CONTRIB_WEIGHTS.bloodpoints], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes]].filter(([x]) => x);
   const total = parts.reduce((a, [, w]) => a + w, 0);
   const out = {};
   for (const p of team) {
