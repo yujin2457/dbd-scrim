@@ -97,13 +97,26 @@ const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
 const row = (...cs) => new ActionRowBuilder().addComponents(...cs);
 const names = (ps) => ps.map((p) => p.name).join(', ');
 
+// 채널 안내 문구는 잠깐 보여 주고 지운다 (채널에는 패널만 남게). 진행 상황은 패널에 나온다.
+const FLASH_MS = 30_000;
+async function flash(client, channelId, content, ms = FLASH_MS) {
+  try {
+    const ch = await client.channels.fetch(channelId);
+    const m = await ch.send({ content, allowedMentions: { parse: [] } });
+    setTimeout(() => m.delete().catch(() => {}), ms);
+  } catch (e) {
+    console.error('안내 문구 실패:', e.message);
+  }
+}
+
 function panelPayload() {
   let status;
   if (!scrim) status = '진행 중인 내전이 없어요. 운영자가 **내전 시작**을 눌러 주세요.';
   else {
     const k = nextGame();
     const next = k === -1 ? '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.' : `지금 판: **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) → 끝나면 **경기 종료**`;
-    status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${next}`;
+    const open = [...scrim.games.values()].filter((g) => !g.closed).map((g) => `🗳️ ${g.label} 투표 중 · 응답 ${g.answered}/5`);
+    status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}`;
   }
   return {
     content: `🎮 **데바데 내전 봇**\n${status}`,
@@ -135,8 +148,7 @@ async function refreshPanel(client) {
 }
 
 function channelText(game) {
-  const status = game.closed ? '마감' : `응답 ${game.answered}/5`;
-  return `🎮 **${game.label}** 끝! 킬러 **${game.killer.name}**, 생존자 ${names(game.survivors)}에게 DM을 보냈어요. · ${status}\n결과는 공개하지 않아요.`;
+  return `🎮 **${game.label}** 끝! 킬러 **${game.killer.name}**, 생존자 ${names(game.survivors)}에게 DM을 보냈어요. 결과는 공개하지 않아요.`;
 }
 
 const SHOT_HINT = '📸 결과창 캡처는 이 DM에 사진으로 보내 주세요.';
@@ -253,7 +265,7 @@ async function finish(client, game) {
   } catch (e) {
     console.error('운영자 DM 실패 (results 파일에는 저장됨):', e.message);
   }
-  await game.message?.edit({ content: channelText(game) }).catch(() => {});
+  await refreshPanel(client);
   console.log(`${game.label} 마감 (결과는 results 파일과 운영자 DM에만)`);
 }
 
@@ -276,8 +288,7 @@ async function startGame(client, channelId, k) {
   const warn = failed.length
     ? `\n⚠️ ${[...new Set(failed)].join(', ')}님에게 DM을 못 보냈어요. 서버 이름 → 개인정보 보호 설정에서 'DM 허용'을 켠 뒤, 운영자가 **재경기** → **경기 종료**를 누르면 다시 보내요.`
     : '';
-  const ch = await client.channels.fetch(channelId);
-  game.message = await ch.send({ content: channelText(game) + warn });
+  await flash(client, channelId, channelText(game) + warn, failed.length ? 3 * 60_000 : FLASH_MS);
   await refreshPanel(client);
 }
 
@@ -386,12 +397,23 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 const ORGANIZER_ONLY = new Set(['p:start', 'p:replay', 'p:results', 'p:close', 'p:link', 'p:stop', 'p:stopyes']);
-const say = (i, content) => i.reply({ content, flags: ephemeral, allowedMentions: { parse: [] } });
+// 나만 보이는 답도 잠깐 뒤에 지운다
+const later = (i, ms) => setTimeout(() => i.deleteReply().catch(() => {}), ms);
+const say = async (i, content, ms = 15_000) => {
+  await i.reply({ content, flags: ephemeral, allowedMentions: { parse: [] } });
+  later(i, ms);
+};
 
 client.on(Events.InteractionCreate, async (i) => {
   try {
     if (i.isChatInputCommand() && i.commandName === '패널') {
       if (i.user.id !== ORGANIZER_ID) return say(i, '운영자만 쓸 수 있어요.');
+      if (panel) {
+        try {
+          const old = await (await i.client.channels.fetch(panel.channelId)).messages.fetch(panel.messageId);
+          await old.delete();
+        } catch {}
+      }
       const msg = await i.channel.send(panelPayload());
       panel = { channelId: i.channelId, messageId: msg.id };
       writeJson('panel.json', panel);
@@ -413,12 +435,14 @@ client.on(Events.InteractionCreate, async (i) => {
       if (!scrim) return say(i, '진행 중인 내전이 없어요.');
       const k = nextGame();
       if (k === -1) return say(i, '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.');
-      if (id === 'p:end' && Date.now() - lastStart < 60_000)
-        return i.reply({
+      if (id === 'p:end' && Date.now() - lastStart < 60_000) {
+        await i.reply({
           content: `방금 다른 사람이 **경기 종료**를 눌렀어요. 정말 **${gameLabel(k)}**도 끝났나요?`,
           components: [row(btn('p:endforce', `네, ${gameLabel(k)} 끝`, ButtonStyle.Danger))],
           flags: ephemeral,
         });
+        return later(i, 60_000);
+      }
       await say(i, `${gameLabel(k)} 투표 DM을 보내는 중이에요.`);
       return startGame(i.client, i.channelId, k);
     }
@@ -433,12 +457,13 @@ client.on(Events.InteractionCreate, async (i) => {
       done = done.filter((e) => !(e.set === set && e.side === side));
       lastStart = 0;
       saveState();
-      await i.reply({ content: `🔁 **${label}** 재경기! 앞의 투표는 무효예요. 끝나면 **경기 종료**를 눌러 주세요.` });
+      await say(i, `${label} 재경기로 바꿨어요.`);
+      await flash(i.client, i.channelId, `🔁 **${label}** 재경기! 앞의 투표는 무효예요. 끝나면 **경기 종료**를 눌러 주세요.`);
       return refreshPanel(i.client);
     }
     if (id === 'p:results') {
       const list = scrim ? [...scrim.games.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => (g.closed ? '' : '(진행 중) ') + g.summary()) : [];
-      return say(i, list.length ? list.join('\n') : '오늘 결과가 없어요. (마감된 결과는 bot/results 파일에도 있어요)');
+      return say(i, list.length ? list.join('\n') : '오늘 결과가 없어요. (마감된 결과는 bot/results 파일에도 있어요)', 2 * 60_000);
     }
     if (id === 'p:close') {
       const open = scrim ? [...scrim.games.values()].filter((g) => !g.closed) : [];
@@ -456,16 +481,18 @@ client.on(Events.InteractionCreate, async (i) => {
     if (id === 'p:stop') {
       if (!scrim) return say(i, '진행 중인 내전이 없어요.');
       const open = [...scrim.games.values()].filter((g) => !g.closed).length;
-      return i.reply({
+      await i.reply({
         content: `오늘 내전을 끝낼까요? 마감된 ${done.length}판${open ? `과 덜 모인 ${open}판` : ''}의 결과를 사이트에 올려요.`,
         components: [row(btn('p:stopyes', '네, 내전 종료', ButtonStyle.Danger))],
         flags: ephemeral,
       });
+      return later(i, 2 * 60_000);
     }
     if (id === 'p:stopyes') {
       if (!scrim) return i.update({ content: '이미 끝났어요.', components: [] });
       await i.deferUpdate();
-      return i.editReply({ content: await stopScrim(i.client), components: [] });
+      await i.editReply({ content: await stopScrim(i.client), components: [] });
+      return later(i, 2 * 60_000);
     }
 
     // --- 내전 시작 명단 고르기 ---
@@ -498,10 +525,11 @@ client.on(Events.InteractionCreate, async (i) => {
         drafts.delete(i.user.id);
         saveState();
         await i.update({ content: '✅ 내전을 시작했어요.', components: [] });
+        later(i, 5_000);
         const lines = Array.from({ length: GAME_COUNT }, (_, k) => `${gameLabel(k)}: 킬러 ${scrim.lineup(k).killer.name}`);
-        await (await i.client.channels.fetch(i.channelId)).send(
+        await flash(i.client, i.channelId,
           `📋 **${scrim.date} 내전** 시작!${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n` +
-          lines.join('\n') + '\n판이 끝날 때마다 패널의 **경기 종료**를 눌러 주세요.');
+          lines.join('\n') + '\n판이 끝날 때마다 패널의 **경기 종료**를 눌러 주세요.', 60_000);
         return refreshPanel(i.client);
       }
       return;
@@ -544,8 +572,8 @@ client.on(Events.InteractionCreate, async (i) => {
       if (r !== 'ok') return i.reply({ content: r === 'closed' ? '이미 마감됐어요.' : '잘못된 버튼이에요.' });
       await i.update(killerDm(uid, game));
     }
-    await game.message?.edit({ content: channelText(game) }).catch(() => {});
     if (game.closed) await finish(i.client, game);
+    else await refreshPanel(i.client);
   } catch (e) {
     console.error(e);
     if (i.isRepliable() && !i.replied && !i.deferred) await say(i, '오류가 났어요.').catch(() => {});
