@@ -12,10 +12,11 @@ import { TIER_VALUE, tierOf } from './killer-tiers.js';
 export const RATING_BASE = 1000;
 const ELO = 400 / Math.LN10; // 자연로그 단위 → Elo 점수
 const PRIOR_SD = 0.75; // 실력 차이의 사전 분포 (Elo로 약 130점)
-export const TIER_SCALE = 0.5; // 티어표 점수를 절반으로 줄여서 반영 (보정 격차 줄이기)
-const CHAR_SD = 0.175; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 30점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
+export const TIER_SCALE = 0.3; // 티어표 점수를 30%로 줄여서 반영 (보정 격차 줄이기)
+const CHAR_SD = 0.105; // 티어표 값에서 벗어나는 정도의 사전 분포 (Elo로 약 18점). 킬러마다 판이 적어서 사람보다 더 세게 당긴다
 const ITER = 3000;
 const LR = 0.05;
+const LR_C = Math.min(LR, CHAR_SD ** 2); // 사전 분포가 좁으면 킬러 종류 보폭을 줄여야 발산하지 않는다
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 
 // 게임마다 생존자 명단: 결과창 기록은 그대로, 간단 기록은 상대 팀 4명
@@ -114,7 +115,7 @@ export function ratings(data) {
     b += (LR * 10 * gb) / people;
     for (const p in S) S[p] += LR * gS[p];
     for (const p in K) K[p] += LR * gK[p];
-    for (const c in C) C[c] += LR * gC[c];
+    for (const c in C) C[c] += LR_C * gC[c];
   }
   const toElo = (x) => RATING_BASE + x * ELO;
 
