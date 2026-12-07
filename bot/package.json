@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file=.env index.mjs",
-    "test": "node --test poll.test.mjs"
+    "test": "node --test poll.test.mjs bot-results.test.mjs"
   },
   "dependencies": {
     "discord.js": "^14.28.1"

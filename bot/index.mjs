@@ -8,7 +8,9 @@
 //
 // 비밀 유지: 추천 결과는 채널에 올리지 않는다. 마감되면 운영자 DM + bot/results/날짜.txt 에만 남긴다.
 // 누가 누구를 찍었는지는 메모리에도 파일에도 남기지 않는다(poll.mjs).
-// 시험 모드(.env 에 TEST_MODE=1): 한 사람을 여러 칸에 넣을 수 있어 혼자서 끝까지 눌러 볼 수 있다.
+// /연결  (운영자) 디스코드 사람 ↔ 사이트 명단 연결 (players.json 에 저장)
+// 시험 모드(.env 에 TEST_MODE=1): 한 사람을 여러 칸에 넣을 수 있어 혼자서 끝까지 눌러 볼 수 있다. 사이트엔 안 올린다.
+// 사이트 자동 기록(site.mjs): .env 에 사이트 비밀번호와 GitHub 토큰이 있으면 마감된 판을 바로 사이트에 올린다.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -24,6 +26,7 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 import { GAME_COUNT, Scrim, gameLabel } from './poll.mjs';
+import { loadRoster, siteEnabled, uploadResult } from './site.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -35,9 +38,12 @@ for (const [k, v] of Object.entries({ DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID })) 
   }
 }
 
-// 디스코드 사용자 ID → 기록용 이름 (선택). 없으면 서버 별명을 쓴다.
-const namesPath = join(here, 'players.json');
-const names = existsSync(namesPath) ? JSON.parse(readFileSync(namesPath, 'utf8')) : {};
+// 디스코드 사용자 ID → 사이트 플레이어 ID(p01 …). /연결 로 채운다. 사이트 명단의 이름을 버튼에 쓴다.
+const linksPath = join(here, 'players.json');
+const links = existsSync(linksPath) ? JSON.parse(readFileSync(linksPath, 'utf8')) : {};
+let roster = []; // 사이트 명단 [{id, name}]
+const rosterName = (pid) => roster.find((p) => p.id === pid)?.name;
+const AUTO = siteEnabled() && !TEST_MODE;
 
 const ephemeral = MessageFlags.Ephemeral;
 const statePath = join(here, 'state.json'); // 오늘 내전 명단만 저장 (투표 내용은 저장 안 함)
@@ -75,6 +81,11 @@ const commands = [
     .setDescription('한 판이 끝났어요: 생존자·킬러에게 투표 DM 보내기')
     .addIntegerOption((o) =>
       o.setName('판').setDescription('비우면 다음 판. 재경기나 순서가 꼬였을 때만 고르세요').addChoices(...gameChoices)),
+  new SlashCommandBuilder()
+    .setName('연결')
+    .setDescription('디스코드 사람을 사이트 명단과 연결해요 (운영자만)')
+    .addUserOption((o) => o.setName('사람').setDescription('디스코드 사람').setRequired(true))
+    .addStringOption((o) => o.setName('플레이어').setDescription('사이트 명단 이름').setRequired(true).setAutocomplete(true)),
   new SlashCommandBuilder().setName('결과').setDescription('오늘 결과 보기 (운영자만, 나만 보임)'),
   new SlashCommandBuilder()
     .setName('마감')
@@ -133,14 +144,38 @@ async function finish(client, game) {
   const dir = join(here, 'results');
   mkdirSync(dir, { recursive: true });
   appendFileSync(join(dir, `${scrim?.date ?? today()}.txt`), line + '\n');
+  let note = '';
+  if (AUTO) {
+    try {
+      await uploadResult(siteEntry(game));
+      const missing = [game.killer, ...game.survivors].filter((p) => !p.player).map((p) => p.name);
+      note = missing.length
+        ? `\n⚠️ 사이트에 올렸지만 명단과 연결 안 된 사람(${[...new Set(missing)].join(', ')})은 빠져요. \`/연결\` 후 \`/끝 판:${game.label}\`로 다시 하거나 Claude에게 알려 주세요.`
+        : '\n✅ 사이트에 자동 기록했어요. (그 판이 사이트에 기록되면 같이 보여요)';
+    } catch (e) {
+      console.error('사이트 기록 실패:', e.message);
+      note = `\n⚠️ 사이트 자동 기록 실패: ${e.message.slice(0, 150)}\n이 줄을 Claude에게 보내 주세요.`;
+    }
+  } else if (TEST_MODE) note = '\n(시험 모드라 사이트에는 안 올렸어요)';
   try {
     const organizer = await client.users.fetch(ORGANIZER_ID);
-    await organizer.send(`[${scrim?.date ?? today()}] ${line}`);
+    await organizer.send(`[${scrim?.date ?? today()}] ${line}${note}`);
   } catch (e) {
     console.error('운영자 DM 실패 (results 파일에는 저장됨):', e.message);
   }
   await game.message?.edit({ content: channelText(game) }).catch(() => {});
   console.log(`${game.label} 마감 (결과는 results 파일과 운영자 DM에만)`);
+}
+
+function siteEntry(game) {
+  return {
+    date: scrim.date, set: game.set, side: game.side,
+    killer: game.killer.player ?? null,
+    survivors: game.survivors.map((p, i) => ({ player: p.player ?? null, votes: game.counts[i] })),
+    voted: game.votedSlots.size,
+    kills: game.kills ?? null,
+    gensLeft: game.gensLeft ?? null,
+  };
 }
 
 async function startGame(i, k) {
@@ -166,12 +201,19 @@ async function startGame(i, k) {
   game.message = await i.editReply({ content: channelText(game) + warn });
 }
 
+function unlinkedWarn(people) {
+  if (!AUTO) return '';
+  const miss = [...new Set(people.filter((p) => !p.player).map((p) => p.name))];
+  return miss.length ? `\n⚠️ 사이트 명단과 연결 안 된 사람: ${miss.join(', ')} → \`/연결\`로 연결하고 \`/내전\`을 다시 입력해 주세요.` : '';
+}
+
 async function memberName(i, n) {
   const user = i.options.getUser(n);
   const member = i.options.getMember(n);
-  const name = names[user.id] ?? member?.displayName ?? user.globalName ?? user.username;
+  const player = links[user.id];
+  const name = rosterName(player) ?? member?.displayName ?? user.globalName ?? user.username;
   // 시험 모드에선 한 사람이 여러 칸이라 칸 이름을 붙여 구분한다
-  return { id: user.id, name: TEST_MODE ? `${name}(${n})` : name, bot: user.bot };
+  return { id: user.id, name: TEST_MODE ? `${name}(${n})` : name, player, bot: user.bot };
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -181,12 +223,20 @@ client.once(Events.ClientReady, async (c) => {
   await guild.commands.set(commands);
   console.log(`${c.user.tag} 로그인. ${guild.name} 서버에 명령어 등록 완료.${TEST_MODE ? ' (시험 모드)' : ''}`);
   if (scrim) console.log('오늘 내전 명단을 불러왔어요.');
+  if (siteEnabled()) {
+    try {
+      roster = await loadRoster();
+      console.log(`사이트 명단 ${roster.length}명 불러옴.${AUTO ? ' 마감된 판은 사이트에 자동 기록해요.' : ''}`);
+    } catch (e) {
+      console.error('사이트 명단을 못 불러왔어요 (비밀번호나 GitHub 토큰 확인):', e.message);
+    }
+  } else console.log('사이트 자동 기록 꺼짐 (.env 에 DBD_SCRIM_PASSWORD, GITHUB_TOKEN 없음).');
 });
 
 client.on(Events.InteractionCreate, async (i) => {
   try {
     if (i.isChatInputCommand()) {
-      const organizerOnly = ['내전', '결과', '마감'].includes(i.commandName);
+      const organizerOnly = ['내전', '결과', '마감', '연결'].includes(i.commandName);
       if (organizerOnly && i.user.id !== ORGANIZER_ID)
         return i.reply({ content: '운영자만 쓸 수 있어요.', flags: ephemeral });
 
@@ -200,7 +250,7 @@ client.on(Events.InteractionCreate, async (i) => {
         if (all.some((p) => p.bot)) return i.reply({ content: '봇은 넣을 수 없어요.', flags: ephemeral });
         if (!TEST_MODE && new Set(all.map((p) => p.id)).size !== 8)
           return i.reply({ content: '8명을 서로 다르게 넣어 주세요.', flags: ephemeral });
-        const strip = (ps) => ps.map(({ id, name }) => ({ id, name }));
+        const strip = (ps) => ps.map(({ id, name, player }) => ({ id, name, player }));
         scrim = new Scrim(today(), strip(first), strip(second));
         games.clear();
         writeFileSync(statePath, JSON.stringify({ date: scrim.date, first: scrim.first, second: scrim.second }, null, 2));
@@ -211,7 +261,17 @@ client.on(Events.InteractionCreate, async (i) => {
         return i.reply(
           `📋 **${scrim.date} 내전** 명단을 기억했어요.${TEST_MODE ? ' (시험 모드)' : ''}\n` +
           `선공 팀: ${scrim.first.map((p) => p.name).join(', ')}\n후공 팀: ${scrim.second.map((p) => p.name).join(', ')}\n` +
-          lines.join('\n') + '\n판이 끝날 때마다 `/끝`을 입력해 주세요.');
+          lines.join('\n') + '\n판이 끝날 때마다 `/끝`을 입력해 주세요.' + unlinkedWarn(all));
+      }
+
+      if (i.commandName === '연결') {
+        const user = i.options.getUser('사람');
+        const q = i.options.getString('플레이어');
+        const p = roster.find((x) => x.id === q || x.name === q);
+        if (!p) return i.reply({ content: roster.length ? `사이트 명단에 "${q}"이(가) 없어요. 목록에서 골라 주세요.` : '사이트 명단을 못 불러왔어요. .env 의 비밀번호와 GitHub 토큰을 확인해 주세요.', flags: ephemeral });
+        links[user.id] = p.id;
+        writeFileSync(linksPath, JSON.stringify(links, null, 2));
+        return i.reply({ content: `${user} = ${p.name} 연결했어요. (\`/내전\`을 다시 입력하면 반영돼요)`, flags: ephemeral });
       }
 
       if (i.commandName === '끝') {
@@ -243,6 +303,11 @@ client.on(Events.InteractionCreate, async (i) => {
         }
       }
       return;
+    }
+
+    if (i.isAutocomplete()) {
+      const q = i.options.getFocused().trim();
+      return i.respond(roster.filter((p) => p.name.includes(q)).slice(0, 25).map((p) => ({ name: p.name, value: p.id })));
     }
 
     if (i.isButton()) {

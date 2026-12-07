@@ -46,6 +46,7 @@ export class Scrim {
   start(k) {
     const { killer, survivors } = this.lineup(k);
     const g = new Game(gameLabel(k), killer, survivors);
+    Object.assign(g, gameInfo(k));
     this.games.set(k, g);
     return g;
   }

@@ -1,4 +1,5 @@
 import { decryptJson } from './crypto.js';
+import { mergeBotResults } from './bot-results.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
@@ -54,7 +55,13 @@ const icons = (kind, names, shape, slots) => {
 async function unlock(pw) {
   const res = await fetch('data/site-data.enc.json', { cache: 'no-store' });
   const bundle = await res.json();
-  return normalize(await decryptJson(bundle, pw));
+  const d = normalize(await decryptJson(bundle, pw));
+  // 디스코드 봇이 올린 추천 표·남은 발전기 (없거나 못 풀면 그냥 넘어감)
+  try {
+    const r = await fetch('data/bot-results.enc.json', { cache: 'no-store' });
+    if (r.ok) mergeBotResults(d, await decryptJson(await r.json(), pw));
+  } catch {}
+  return d;
 }
 
 async function start(pw, remember) {
