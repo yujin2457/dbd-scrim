@@ -249,19 +249,58 @@ function killerDm(uid, game) {
 }
 
 // 내전 시작: 운영자마다 고르는 중인 명단
-const drafts = new Map(); // userId → { first: [pid×4], second: [pid×4] }
+// 순서: 운영진 → 공격 순서(직접/랜덤) → 직접: 선공 팀·후공 팀 세트별 킬러 / 랜덤: A팀·B팀 4명씩 → 랜덤 배정 결과
+const drafts = new Map(); // userId → { managers, first: [v×4], second: [v×4], teamA: [v], teamB: [v] }
+const newDraft = () => ({ managers: [], first: [null, null, null, null], second: [null, null, null, null], teamA: [], teamB: [] });
 
 function choices() {
   const list = roster.filter((p) => discordOf(p.id)).map((p) => ({ label: p.name, value: p.id }));
-  // 시험 모드에서 운영자가 아직 연결 안 됐으면 운영자 자신을 넣어 준다
-  if (TEST_MODE && !links[ORGANIZER_ID]) list.unshift({ label: '나(운영자)', value: `d:${ORGANIZER_ID}` });
-  return list;
+  // 시험 모드: 혼자서 8칸을 채울 수 있게 '나(시험 n)' 칸을 넣어 준다
+  if (TEST_MODE) for (let n = 1; n <= 8; n++) list.push({ label: `나(시험 ${n})`, value: `d:${ORGANIZER_ID}:${n}` });
+  return list.slice(0, 25);
+}
+const optLabel = (v) => choices().find((o) => o.value === v)?.label ?? v;
+
+function startHeader(step, title) {
+  const unlinked = roster.filter((p) => !discordOf(p.id)).map((p) => p.name);
+  return (
+    `**내전 시작 (${step}) · ${title}**` +
+    (scrim ? '\n⚠️ 지금 진행 중인 내전은 새 명단으로 바뀌어요.' : '') +
+    (unlinked.length ? `\n-# 디스코드 연결 안 된 사람(목록에 없음): ${unlinked.join(', ')} → **플레이어 연결**` : '')
+  );
 }
 
+// 1단계: 운영진
+function startManagerPage(draft) {
+  const ids = draft.managers;
+  return {
+    content:
+      startHeader('1/3', '운영진') +
+      '\n경기 종료·재경기를 같이 누를 사람을 골라 주세요(선택). 영재님은 항상 할 수 있어요.\n' +
+      (ids.length ? `지금: ${ids.map((m) => `<@${m}>`).join(', ')}` : '지금: 없음 (영재님만)'),
+    components: [
+      row(new UserSelectMenuBuilder().setCustomId('s:mgrsel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
+      row(btn('s:to:mode', '다음 ▶', ButtonStyle.Primary)),
+    ],
+    allowedMentions: { parse: [] },
+  };
+}
+
+// 2단계: 공격 순서 방식
+function modePage() {
+  return {
+    content: startHeader('2/3', '공격 순서') + '\n**공격 순서는 어떻게 할까요?**',
+    components: [
+      row(btn('s:mode:manual', '직접 설정할게요', ButtonStyle.Primary), btn('s:mode:random', '랜덤으로 배정할게요', ButtonStyle.Primary)),
+      row(btn('s:to:mgr', '◀ 운영진')),
+    ],
+  };
+}
+
+// 3단계(직접): 세트별 킬러. page 0 = 선공 팀, 1 = 후공 팀
 function draftPage(draft, page) {
   const team = page === 0 ? 'first' : 'second';
   const opts = choices();
-  const unlinked = roster.filter((p) => !discordOf(p.id)).map((p) => p.name);
   const selects = [0, 1, 2, 3].map((n) =>
     row(
       new StringSelectMenuBuilder()
@@ -272,35 +311,67 @@ function draftPage(draft, page) {
   const filled = draft[team].every(Boolean);
   const nav =
     page === 0
-      ? row(btn('s:next', '다음: 후공 팀 ▶', ButtonStyle.Primary, !filled))
-      : row(btn('s:back', '◀ 선공 팀'), btn('s:mgr', '다음: 운영진 ▶', ButtonStyle.Primary, !filled));
+      ? row(btn('s:to:mode', '◀ 공격 순서'), btn('s:to:manual1', '다음: 후공 팀 ▶', ButtonStyle.Primary, !filled))
+      : row(btn('s:to:manual0', '◀ 선공 팀'), btn('s:go', '✅ 1세트 선공부터 시작', ButtonStyle.Success, !filled));
   return {
-    content:
-      `**내전 시작 (${page + 1}/3) · ${page === 0 ? '선공' : '후공'} 팀**\n세트마다 킬러를 할 사람을 골라 주세요. 같은 팀 4명이 한 번씩이에요.` +
-      (scrim ? '\n⚠️ 지금 진행 중인 내전은 새 명단으로 바뀌어요.' : '') +
-      (unlinked.length ? `\n디스코드 연결 안 된 사람(목록에 없음): ${unlinked.join(', ')} → **플레이어 연결**` : ''),
+    content: startHeader('3/3', `직접 설정 · ${page === 0 ? '선공' : '후공'} 팀`) + '\n세트마다 킬러를 할 사람을 골라 주세요. 같은 팀 4명이 한 번씩이에요.',
     components: [...selects, nav],
   };
 }
 
-// 운영진 고르기 (내전 시작 마지막 단계, 또는 패널의 운영진 버튼)
-function managerPage(ids, starting) {
+// 3단계(랜덤): A팀·B팀 4명씩
+function randomTeamsPage(draft, warn = '') {
+  const opts = choices();
+  const pick = (key, label) =>
+    row(
+      new StringSelectMenuBuilder()
+        .setCustomId(`s:team:${key}`)
+        .setPlaceholder(`${label} 4명`)
+        .setMinValues(4)
+        .setMaxValues(4)
+        .addOptions(opts.map((o) => ({ ...o, default: draft[key].includes(o.value) }))),
+    );
+  const ready = draft.teamA.length === 4 && draft.teamB.length === 4;
+  return {
+    content: startHeader('3/3', '랜덤 배정') + '\nA팀(선공)과 B팀(후공) 4명씩 골라 주세요. 세트별 킬러 순서는 봇이 랜덤으로 정해요.' + (warn ? `\n⚠️ ${warn}` : ''),
+    components: [pick('teamA', 'A팀(선공)'), pick('teamB', 'B팀(후공)'), row(btn('s:to:mode', '◀ 공격 순서'), btn('s:shuffle', '🎲 랜덤 배정', ButtonStyle.Primary, !ready))],
+  };
+}
+
+// 랜덤 배정 결과
+function randomResultPage(draft) {
+  const lines = [1, 2, 3, 4].map((n) => `${n}세트 · 선공 킬러 **${optLabel(draft.first[n - 1])}** / 후공 킬러 **${optLabel(draft.second[n - 1])}**`);
+  return {
+    content: startHeader('3/3', '랜덤 배정 결과') + '\n🎲 이렇게 정해졌어요.\n' + lines.join('\n'),
+    components: [row(btn('s:to:random', '◀ 팀 다시 고르기'), btn('s:shuffle', '🎲 다시 뽑기'), btn('s:go', '✅ 이대로 시작', ButtonStyle.Success))],
+  };
+}
+
+const shuffle = (xs) => {
+  const a = [...xs];
+  for (let j = a.length - 1; j > 0; j--) {
+    const r = Math.floor(Math.random() * (j + 1));
+    [a[j], a[r]] = [a[r], a[j]];
+  }
+  return a;
+};
+
+// 패널의 운영진 버튼 (진행 중인 내전)
+function managerPage(ids) {
   return {
     content:
-      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기를 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
+      '**운영진** (선택)\n경기 종료·재경기를 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n' +
       (ids.length ? `지금: ${ids.map((m) => `<@${m}>`).join(', ')}` : '지금: 없음 (영재님만)'),
     components: [
-      row(new UserSelectMenuBuilder().setCustomId(starting ? 's:mgrsel' : 'm:sel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
-      starting
-        ? row(btn('s:next', '◀ 후공 팀'), btn('s:go', '✅ 1세트 선공부터 시작', ButtonStyle.Success))
-        : row(btn('m:done', '완료', ButtonStyle.Primary)),
+      row(new UserSelectMenuBuilder().setCustomId('m:sel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
+      row(btn('m:done', '완료', ButtonStyle.Primary)),
     ],
     allowedMentions: { parse: [] },
   };
 }
 
 function personOf(value) {
-  if (value.startsWith('d:')) return { id: value.slice(2), name: '운영자', player: undefined };
+  if (value.startsWith('d:')) return { id: value.split(':')[1], name: optLabel(value), player: undefined };
   return { id: discordOf(value), name: rosterName(value), player: value };
 }
 
@@ -517,9 +588,9 @@ client.on(Events.InteractionCreate, async (i) => {
     // --- 패널 ---
     if (id === 'p:start') {
       if (!roster.length) return say(i, '사이트 명단을 못 불러왔어요. `.env`의 사이트 비밀번호와 GitHub 토큰을 확인해 주세요.');
-      const draft = { first: [null, null, null, null], second: [null, null, null, null] };
+      const draft = newDraft();
       drafts.set(i.user.id, draft);
-      return i.reply({ ...draftPage(draft, 0), flags: ephemeral });
+      return i.reply({ ...startManagerPage(draft), flags: ephemeral });
     }
     if (id === 'p:end' || id === 'p:endforce') {
       if (!scrim) return say(i, '진행 중인 내전이 없어요.');
@@ -583,21 +654,35 @@ client.on(Events.InteractionCreate, async (i) => {
     if (id.startsWith('s:')) {
       const draft = drafts.get(i.user.id);
       if (!draft) return i.update({ content: '오래된 창이에요. **내전 시작**을 다시 눌러 주세요.', components: [] });
+      if (id === 's:mgrsel') {
+        draft.managers = i.values.filter((v) => v !== ORGANIZER_ID);
+        return i.update(startManagerPage(draft));
+      }
+      if (id === 's:to:mgr') return i.update(startManagerPage(draft));
+      if (id === 's:to:mode') return i.update(modePage());
+      if (id === 's:mode:manual' || id === 's:to:manual0') return i.update(draftPage(draft, 0));
+      if (id === 's:to:manual1') return i.update(draftPage(draft, 1));
+      if (id === 's:mode:random' || id === 's:to:random') return i.update(randomTeamsPage(draft));
       if (id.startsWith('s:sel:')) {
         const [, , page, n] = id.split(':');
         draft[page === '0' ? 'first' : 'second'][Number(n)] = i.values[0];
         return i.update(draftPage(draft, Number(page)));
       }
-      if (id === 's:next') return i.update(draftPage(draft, 1));
-      if (id === 's:mgr') return i.update(managerPage(draft.managers ?? [], true));
-      if (id === 's:mgrsel') {
-        draft.managers = i.values.filter((v) => v !== ORGANIZER_ID);
-        return i.update(managerPage(draft.managers, true));
+      if (id.startsWith('s:team:')) {
+        draft[id.split(':')[2]] = i.values;
+        return i.update(randomTeamsPage(draft));
       }
-      if (id === 's:back') return i.update(draftPage(draft, 0));
+      if (id === 's:shuffle') {
+        if (draft.teamA.length !== 4 || draft.teamB.length !== 4) return i.update(randomTeamsPage(draft, 'A팀과 B팀을 4명씩 골라 주세요.'));
+        if (!TEST_MODE && new Set([...draft.teamA, ...draft.teamB]).size !== 8)
+          return i.update(randomTeamsPage(draft, '두 팀에 같은 사람이 있어요. 8명을 서로 다르게 골라 주세요.'));
+        draft.first = shuffle(draft.teamA);
+        draft.second = shuffle(draft.teamB);
+        return i.update(randomResultPage(draft));
+      }
       if (id === 's:go') {
         const all = [...draft.first, ...draft.second];
-        if (all.some((v) => !v)) return i.update(draftPage(draft, 1));
+        if (all.some((v) => !v)) return i.update(modePage());
         if (!TEST_MODE && new Set(all).size !== 8) {
           const p = draftPage(draft, 1);
           return i.update({ ...p, content: p.content + '\n⚠️ 8명을 서로 다르게 골라 주세요.' });
@@ -605,7 +690,7 @@ client.on(Events.InteractionCreate, async (i) => {
         const people = (vals, side) =>
           vals.map((v, n) => {
             const p = personOf(v);
-            return TEST_MODE ? { ...p, name: `${p.name}(${side}${n + 1})` } : p;
+            return p;
           });
         scrim = new Scrim(today(), people(draft.first, '선공'), people(draft.second, '후공'));
         scrim.started = new Set();
@@ -657,13 +742,13 @@ client.on(Events.InteractionCreate, async (i) => {
     // --- 운영진 바꾸기 ---
     if (id === 'p:managers') {
       if (!scrim) return say(i, '진행 중인 내전이 없어요.');
-      return i.reply({ ...managerPage(scrim.managers ?? [], false), flags: ephemeral });
+      return i.reply({ ...managerPage(scrim.managers ?? []), flags: ephemeral });
     }
     if (id === 'm:sel') {
       if (!scrim) return i.update({ content: '진행 중인 내전이 없어요.', components: [] });
       scrim.managers = i.values.filter((v) => v !== ORGANIZER_ID);
       saveState();
-      await i.update(managerPage(scrim.managers, false));
+      await i.update(managerPage(scrim.managers));
       return refreshPanel(i.client);
     }
     if (id === 'm:done') {
