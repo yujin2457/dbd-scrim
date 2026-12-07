@@ -97,10 +97,11 @@ export function ratings(data) {
     const expected = team.reduce((a, p) => a + sigmoid(b + S[p] - K[killer] - C[g.killer.character]), 0);
     const extra = alive - expected;
     for (const p of team) {
-      const e = (surv[p] ??= { player: p, games: 0, soloGames: 0, escapes: 0, mates: {} });
+      const e = (surv[p] ??= { player: p, games: 0, soloGames: 0, escapes: 0, voteGames: 0, votes: 0, mates: {} });
       e.games++;
       const s = g.survivors.find((x) => x.player === p);
       if (s) { e.soloGames++; if (isEscaped(s)) e.escapes++; }
+      if (Number.isInteger(s?.votes)) { e.voteGames++; e.votes += s.votes; }
       for (const q of team) {
         if (q === p) continue;
         const m = (e.mates[q] ??= { player: q, games: 0, extra: 0 });
