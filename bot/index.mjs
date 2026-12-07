@@ -219,13 +219,14 @@ function channelText(game) {
   return `🎮 **${game.label}** 끝! 킬러 **${game.killer.name}**, 생존자 ${names(game.survivors)}에게 DM을 보냈어요. 결과는 공개하지 않아요.`;
 }
 
-const SHOT_HINT = '📸 결과창 캡처는 이 DM에 사진으로 보내 주세요.';
+const SHOT_HINT = '📸 결과창(점수판) 캡처는 이 DM에 사진으로 보내 주세요. 블러드포인트는 킬러 결과창으로 기록해요.';
+const SURV_HINT = '📸 **랭크 화면**(엠블럼 4개가 다 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
 
 function survivorDm(uid, game, slot) {
   return {
     content:
       `🗳️ **${game.label}** 끝! 이번 판 생존자 중에서 가장 잘한 1명을 골라 주세요.\n` +
-      '본인은 뺐어요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.\n' + SHOT_HINT,
+      '본인은 뺐어요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.\n' + SURV_HINT,
     components: [
       row(...game.survivors.map((p, t) => ({ p, t })).filter(({ t }) => t !== slot).map(({ p, t }) => btn(`v:${uid}:${slot}:${t}`, p.name, ButtonStyle.Primary))),
     ],
@@ -487,7 +488,7 @@ async function saveShots(msg) {
       console.error('캡처 저장 실패:', e.message);
     }
   }
-  await msg.reply(saved ? `📸 **${game.label}** ${role} 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
+  await msg.reply(saved ? `📸 **${game.label}** ${role === '킬러' ? '결과창' : '랭크 화면'} ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
 }
 
 async function stopScrim(client) {
@@ -793,7 +794,7 @@ client.on(Events.InteractionCreate, async (i) => {
       const r = game.vote(slot, Number(b));
       if (r !== 'ok')
         return i.reply({ content: { closed: '이미 마감됐어요.', self: '본인은 뽑을 수 없어요.', already: '이미 투표했어요.', bad: '잘못된 버튼이에요.' }[r] });
-      await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!\n${SHOT_HINT}`, components: [] });
+      await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!\n${SURV_HINT}`, components: [] });
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
       const r = game.report(a, Number(b));
