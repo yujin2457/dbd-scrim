@@ -1,60 +1,114 @@
-// 추천 투표 한 판의 집계. 디스코드와 무관한 순수 로직이라 테스트하기 쉽다.
+// 내전 일정과 한 판의 집계. 디스코드와 무관한 순수 로직이라 테스트하기 쉽다.
 //
 // 비밀 유지 원칙
-// - 누가 누구를 찍었는지는 어디에도 남기지 않는다. 후보별 표 수(counts)만 더한다.
-// - 중복 투표를 막으려고 "이미 투표한 사람" 목록(voted)만 메모리에 둔다. 파일로는 저장하지 않는다.
+// - 누가 누구를 찍었는지는 어디에도 남기지 않는다. 후보(칸)별 표 수만 더한다.
+// - 중복 투표를 막으려고 "이미 투표한 칸" 목록만 메모리에 둔다. 파일로는 저장하지 않는다.
+// - 사람은 "칸(slot)"으로 다룬다. 시험 모드에서 한 사람이 여러 칸을 맡아도 칸끼리 구분된다.
 
-export class Poll {
-  /**
-   * @param {string} id
-   * @param {string} label 예: "1세트 선공"
-   * @param {{id: string, name: string}[]} survivors 생존자 4명
-   * @param {number} [gensLeft] 게임이 끝났을 때 남은 발전기 0~5 (기록 필드 gensLeft)
-   */
-  constructor(id, label, survivors, gensLeft) {
-    if (gensLeft !== undefined && !(Number.isInteger(gensLeft) && gensLeft >= 0 && gensLeft <= 5))
-      throw new Error('남은 발전기는 0~5개예요');
+export const GAME_COUNT = 8;
+
+/** k번째 판(0~7) → { set: 1~4, side: '선공'|'후공' }. 선공 = 선공 팀 킬러, 후공 = 후공 팀 킬러 */
+export function gameInfo(k) {
+  return { set: Math.floor(k / 2) + 1, side: k % 2 === 0 ? '선공' : '후공' };
+}
+
+export const gameLabel = (k) => {
+  const { set, side } = gameInfo(k);
+  return `${set}세트 ${side}`;
+};
+
+/**
+ * 내전 하나. first/second = 선공 팀·후공 팀 4명, 배열 순서 = 킬러 하는 세트 순서.
+ * 사람은 {id, name}. id는 디스코드 사용자 ID.
+ */
+export class Scrim {
+  constructor(date, first, second) {
+    if (first.length !== 4 || second.length !== 4) throw new Error('팀마다 4명이어야 해요');
+    this.date = date;
+    this.first = first;
+    this.second = second;
+    this.games = new Map(); // k → Game
+  }
+
+  /** k번째 판의 킬러와 생존자. 생존자는 상대 팀 4명(팀 순서대로). */
+  lineup(k) {
+    const { set, side } = gameInfo(k);
+    const [killerTeam, survivorTeam] = side === '선공' ? [this.first, this.second] : [this.second, this.first];
+    return { killer: killerTeam[set - 1], survivors: survivorTeam };
+  }
+
+  /** 아직 시작 안 한 가장 앞 판 번호. 다 했으면 -1 */
+  nextGame() {
+    for (let k = 0; k < GAME_COUNT; k++) if (!this.games.has(k)) return k;
+    return -1;
+  }
+
+  start(k) {
+    const { killer, survivors } = this.lineup(k);
+    const g = new Game(gameLabel(k), killer, survivors);
+    this.games.set(k, g);
+    return g;
+  }
+}
+
+export class Game {
+  constructor(label, killer, survivors) {
     if (survivors.length !== 4) throw new Error('생존자는 4명이어야 해요');
-    if (new Set(survivors.map((s) => s.id)).size !== 4) throw new Error('생존자 4명이 서로 달라야 해요');
-    this.id = id;
     this.label = label;
+    this.killer = killer;
     this.survivors = survivors;
-    this.voted = new Set();
-    this.counts = new Map(survivors.map((s) => [s.id, 0]));
-    this.gensLeft = gensLeft;
+    this.votedSlots = new Set();
+    this.counts = [0, 0, 0, 0];
+    this.kills = undefined;
+    this.gensLeft = undefined;
     this.closed = false;
   }
 
-  /** @returns {'ok'|'closed'|'not-survivor'|'self'|'already'|'bad-target'} */
-  vote(voterId, targetId) {
+  /** @returns {'ok'|'closed'|'self'|'already'|'bad'} */
+  vote(voterSlot, targetSlot) {
     if (this.closed) return 'closed';
-    if (!this.counts.has(voterId)) return 'not-survivor';
-    if (!this.counts.has(targetId)) return 'bad-target';
-    if (voterId === targetId) return 'self';
-    if (this.voted.has(voterId)) return 'already';
-    this.voted.add(voterId);
-    this.counts.set(targetId, this.counts.get(targetId) + 1);
-    if (this.voted.size === this.survivors.length) this.closed = true;
+    if (![0, 1, 2, 3].includes(voterSlot) || ![0, 1, 2, 3].includes(targetSlot)) return 'bad';
+    if (voterSlot === targetSlot) return 'self';
+    if (this.votedSlots.has(voterSlot)) return 'already';
+    this.votedSlots.add(voterSlot);
+    this.counts[targetSlot]++;
+    this.#checkDone();
     return 'ok';
+  }
+
+  /** 킬러 보고. 마감 전에는 고칠 수 있다. @returns {'ok'|'closed'|'bad'} */
+  report(field, n) {
+    if (this.closed) return 'closed';
+    const max = field === 'kills' ? 4 : field === 'gensLeft' ? 5 : -1;
+    if (!(Number.isInteger(n) && n >= 0 && n <= max)) return 'bad';
+    this[field] = n;
+    this.#checkDone();
+    return 'ok';
+  }
+
+  #checkDone() {
+    if (this.votedSlots.size === 4 && this.kills !== undefined && this.gensLeft !== undefined) this.closed = true;
   }
 
   close() {
     this.closed = true;
   }
 
-  get votedCount() {
-    return this.voted.size;
+  /** 응답한 사람 수 (생존자 투표 + 킬러 보고 완료), 최대 5 */
+  get answered() {
+    return this.votedSlots.size + (this.kills !== undefined && this.gensLeft !== undefined ? 1 : 0);
   }
 
-  /** 기록에 붙여 넣을 한 줄. 예: "1세트 선공: 승훈 3, 득규 1 · 남은 발전기 2" (0표는 생략) */
+  /** 기록에 붙여 넣을 한 줄. 예: "1세트 선공 (킬러 득규): 승훈 3, 경섭 1 · 3킬 · 남은 발전기 2" */
   summary() {
-    const parts = this.survivors
-      .map((s) => ({ name: s.name, n: this.counts.get(s.id) }))
+    const votes = this.survivors
+      .map((s, i) => ({ name: s.name, n: this.counts[i] }))
       .filter((x) => x.n > 0)
       .sort((a, b) => b.n - a.n)
       .map((x) => `${x.name} ${x.n}`);
-    const tail = this.votedCount < this.survivors.length ? ` (${this.votedCount}/4명 투표)` : '';
-    const gens = this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : '';
-    return `${this.label}: ${parts.length ? parts.join(', ') : '표 없음'}${tail}${gens}`;
+    const partial = this.votedSlots.size < 4 ? ` (${this.votedSlots.size}/4명 투표)` : '';
+    const kills = this.kills !== undefined ? `${this.kills}킬` : '킬 수 미입력';
+    const gens = this.gensLeft !== undefined ? `남은 발전기 ${this.gensLeft}` : '남은 발전기 미입력';
+    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills} · ${gens}`;
   }
 }

@@ -1,14 +1,16 @@
-// 데바데 내전 생존자 추천 투표 봇.
-// 실행: npm start (bot/.env 필요, .env.example 참고)
+// 데바데 내전 투표 봇. 실행: npm start (bot/.env 필요, .env.example 참고)
 //
-// /추천      세트·차례·남은 발전기·생존자 4명을 받아 투표 버튼을 올린다. 누구나 사용 가능.
-// /추천결과  오늘 결과를 운영자에게만(본인만 보이게) 보여 준다.
-// /추천마감  다 안 찍었어도 투표를 끝낸다. 운영자만.
+// /내전  (운영자) 내전 시작 전에 선공 팀·후공 팀 4명씩을 킬러 하는 세트 순서대로 알려 준다. 봇이 기억한다.
+// /끝    (누구나) 한 판이 끝났다는 신호. 봇이 그 판 생존자 4명과 킬러에게 DM을 보낸다.
+//        생존자: 본인 뺀 생존자 1명 추천(익명). 킬러: 킬 수와 남은 발전기 수.
+// /결과  (운영자) 오늘 결과 보기, 본인에게만 보임.
+// /마감  (운영자) 덜 모였어도 판을 끝낸다.
 //
-// 비밀 유지: 표 결과는 채널에 올리지 않는다. 마감되면 운영자 DM + bot/results/날짜.txt 에만 남긴다.
+// 비밀 유지: 추천 결과는 채널에 올리지 않는다. 마감되면 운영자 DM + bot/results/날짜.txt 에만 남긴다.
 // 누가 누구를 찍었는지는 메모리에도 파일에도 남기지 않는다(poll.mjs).
+// 시험 모드(.env 에 TEST_MODE=1): 한 사람을 여러 칸에 넣을 수 있어 혼자서 끝까지 눌러 볼 수 있다.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -21,10 +23,11 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from 'discord.js';
-import { Poll } from './poll.mjs';
+import { GAME_COUNT, Scrim, gameLabel } from './poll.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
+const TEST_MODE = process.env.TEST_MODE === '1';
 for (const [k, v] of Object.entries({ DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID })) {
   if (!v) {
     console.error(`bot/.env 에 ${k} 가 없어요. .env.example 을 참고하세요.`);
@@ -37,8 +40,7 @@ const namesPath = join(here, 'players.json');
 const names = existsSync(namesPath) ? JSON.parse(readFileSync(namesPath, 'utf8')) : {};
 
 const ephemeral = MessageFlags.Ephemeral;
-const polls = new Map(); // pollId → Poll (봇이 꺼지면 사라짐)
-let seq = 0;
+const statePath = join(here, 'state.json'); // 오늘 내전 명단만 저장 (투표 내용은 저장 안 함)
 
 const today = () => {
   const d = new Date();
@@ -46,62 +48,130 @@ const today = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-const commands = [
-  new SlashCommandBuilder()
-    .setName('추천')
-    .setDescription('이번 판 생존자 추천 투표를 시작해요 (익명, 결과 비공개)')
-    .addIntegerOption((o) => o.setName('세트').setDescription('몇 세트').setRequired(true).setMinValue(1).setMaxValue(4))
-    .addStringOption((o) =>
-      o.setName('차례').setDescription('선공/후공').setRequired(true)
-        .addChoices({ name: '선공', value: '선공' }, { name: '후공', value: '후공' }))
-    .addIntegerOption((o) =>
-      o.setName('남은발전기').setDescription('게임이 끝났을 때 남은 발전기 (0 = 다 돌아감)').setRequired(true).setMinValue(0).setMaxValue(5))
-    .addUserOption((o) => o.setName('생존자1').setDescription('생존자').setRequired(true))
-    .addUserOption((o) => o.setName('생존자2').setDescription('생존자').setRequired(true))
-    .addUserOption((o) => o.setName('생존자3').setDescription('생존자').setRequired(true))
-    .addUserOption((o) => o.setName('생존자4').setDescription('생존자').setRequired(true)),
-  new SlashCommandBuilder().setName('추천결과').setDescription('오늘 추천 투표 결과 보기 (운영자만, 나만 보임)'),
-  new SlashCommandBuilder()
-    .setName('추천마감')
-    .setDescription('아직 안 끝난 투표를 지금 끝내요 (운영자만)')
-    .addIntegerOption((o) => o.setName('세트').setDescription('몇 세트').setRequired(true).setMinValue(1).setMaxValue(4))
-    .addStringOption((o) =>
-      o.setName('차례').setDescription('선공/후공').setRequired(true)
-        .addChoices({ name: '선공', value: '선공' }, { name: '후공', value: '후공' })),
-].map((c) => c.toJSON());
-
-function pollMessage(poll) {
-  const status = poll.closed ? '투표 마감' : `${poll.votedCount}/4명 투표함`;
-  const content =
-    `🗳️ **${poll.label}** 생존자 추천 투표 · ${status} · 남은 발전기 ${poll.gensLeft}개\n` +
-    (poll.closed
-      ? '결과는 공개하지 않아요.'
-      : '이번 판 생존자 4명만, 본인 빼고 1명을 눌러 주세요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.');
-  const row = new ActionRowBuilder().addComponents(
-    poll.survivors.map((s) =>
-      new ButtonBuilder()
-        .setCustomId(`vote:${poll.id}:${s.id}`)
-        .setLabel(s.name)
-        .setStyle(ButtonStyle.Primary)
-        .setDisabled(poll.closed)),
-  );
-  return { content, components: [row] };
+let scrim = null;
+if (existsSync(statePath)) {
+  const s = JSON.parse(readFileSync(statePath, 'utf8'));
+  if (s.date === today()) scrim = new Scrim(s.date, s.first, s.second);
 }
 
-const findOpen = (label) => [...polls.values()].reverse().find((p) => p.label === label && p.date === today());
+const games = new Map(); // uid → { k, game } (버튼이 어느 판 것인지)
+let uidSeq = 0;
+let lastStart = 0;
 
-async function finish(client, poll) {
-  const line = poll.summary();
+const gameChoices = Array.from({ length: GAME_COUNT }, (_, k) => ({ name: gameLabel(k), value: k }));
+
+const scrimCommand = new SlashCommandBuilder()
+  .setName('내전')
+  .setDescription('내전 시작 전: 팀원을 킬러 하는 세트 순서대로 넣어 주세요 (운영자만)');
+for (const side of ['선공', '후공'])
+  for (let n = 1; n <= 4; n++)
+    scrimCommand.addUserOption((o) =>
+      o.setName(`${side}${n}`).setDescription(`${side} 팀, ${n}세트에 킬러 할 사람`).setRequired(true));
+
+const commands = [
+  scrimCommand,
+  new SlashCommandBuilder()
+    .setName('끝')
+    .setDescription('한 판이 끝났어요: 생존자·킬러에게 투표 DM 보내기')
+    .addIntegerOption((o) =>
+      o.setName('판').setDescription('비우면 다음 판. 재경기나 순서가 꼬였을 때만 고르세요').addChoices(...gameChoices)),
+  new SlashCommandBuilder().setName('결과').setDescription('오늘 결과 보기 (운영자만, 나만 보임)'),
+  new SlashCommandBuilder()
+    .setName('마감')
+    .setDescription('덜 모였어도 판을 끝내요 (운영자만)')
+    .addIntegerOption((o) => o.setName('판').setDescription('비우면 진행 중인 판 모두').addChoices(...gameChoices)),
+].map((c) => c.toJSON());
+
+// ---------- 화면 ----------
+
+const btn = (id, label, style = ButtonStyle.Primary, disabled = false) =>
+  new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style).setDisabled(disabled);
+
+function channelText(game) {
+  const s = game.survivors.map((p) => p.name).join(', ');
+  const status = game.closed ? '마감' : `응답 ${game.answered}/5`;
+  return `🎮 **${game.label}** 끝! 킬러 **${game.killer.name}**, 생존자 ${s}에게 DM을 보냈어요. · ${status}\n결과는 공개하지 않아요.`;
+}
+
+function survivorDm(uid, game, slot) {
+  const row = new ActionRowBuilder().addComponents(
+    game.survivors
+      .map((p, t) => ({ p, t }))
+      .filter(({ t }) => t !== slot)
+      .map(({ p, t }) => btn(`v:${uid}:${slot}:${t}`, p.name)),
+  );
+  return {
+    content:
+      `🗳️ **${game.label}** 끝! 이번 판 생존자 중에서 가장 잘한 1명을 골라 주세요.\n` +
+      '본인은 뺐어요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.',
+    components: [row],
+  };
+}
+
+function killerDm(uid, game) {
+  const pick = (field, n) => (game[field] === n ? ButtonStyle.Success : ButtonStyle.Secondary);
+  const kills = new ActionRowBuilder().addComponents(
+    [0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n), game.closed)));
+  const gens = [[0, 1, 2], [3, 4, 5]].map((ns) =>
+    new ActionRowBuilder().addComponents(
+      ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed))));
+  const show = (v, unit) => (v === undefined ? '아직 안 고름' : `${v}${unit}`);
+  const done = game.kills !== undefined && game.gensLeft !== undefined;
+  return {
+    content:
+      `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
+      `킬 수: **${show(game.kills, '킬')}** · 남은 발전기: **${show(game.gensLeft, '개')}** (다 돌았으면 0)\n` +
+      (game.closed ? '마감됐어요.' : done ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : ''),
+    components: [kills, ...gens],
+  };
+}
+
+// ---------- 동작 ----------
+
+async function finish(client, game) {
+  const line = game.summary();
   const dir = join(here, 'results');
   mkdirSync(dir, { recursive: true });
-  appendFileSync(join(dir, `${poll.date}.txt`), line + '\n');
+  appendFileSync(join(dir, `${scrim?.date ?? today()}.txt`), line + '\n');
   try {
     const organizer = await client.users.fetch(ORGANIZER_ID);
-    await organizer.send(`[${poll.date}] ${line}`);
+    await organizer.send(`[${scrim?.date ?? today()}] ${line}`);
   } catch (e) {
     console.error('운영자 DM 실패 (results 파일에는 저장됨):', e.message);
   }
-  console.log(`${poll.label} 투표 마감 (결과는 results 파일과 운영자 DM에만)`);
+  await game.message?.edit({ content: channelText(game) }).catch(() => {});
+  console.log(`${game.label} 마감 (결과는 results 파일과 운영자 DM에만)`);
+}
+
+async function startGame(i, k) {
+  const game = scrim.start(k);
+  const uid = String(++uidSeq);
+  games.set(uid, { k, game });
+  lastStart = Date.now();
+  const failed = [];
+  const send = async (person, payload) => {
+    try {
+      const user = await i.client.users.fetch(person.id);
+      await user.send(payload);
+    } catch {
+      failed.push(person.name);
+    }
+  };
+  await i.deferReply();
+  await send(game.killer, killerDm(uid, game));
+  for (let slot = 0; slot < 4; slot++) await send(game.survivors[slot], survivorDm(uid, game, slot));
+  const warn = failed.length
+    ? `\n⚠️ ${[...new Set(failed)].join(', ')}님에게 DM을 못 보냈어요. 서버 이름 → 개인정보 보호 설정에서 'DM 허용'을 켜고 \`/끝 판:${game.label}\`으로 다시 보내 주세요.`
+    : '';
+  game.message = await i.editReply({ content: channelText(game) + warn });
+}
+
+async function memberName(i, n) {
+  const user = i.options.getUser(n);
+  const member = i.options.getMember(n);
+  const name = names[user.id] ?? member?.displayName ?? user.globalName ?? user.username;
+  // 시험 모드에선 한 사람이 여러 칸이라 칸 이름을 붙여 구분한다
+  return { id: user.id, name: TEST_MODE ? `${name}(${n})` : name, bot: user.bot };
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -109,76 +179,99 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once(Events.ClientReady, async (c) => {
   const guild = await c.guilds.fetch(GUILD_ID);
   await guild.commands.set(commands);
-  console.log(`${c.user.tag} 로그인. ${guild.name} 서버에 명령어 등록 완료.`);
+  console.log(`${c.user.tag} 로그인. ${guild.name} 서버에 명령어 등록 완료.${TEST_MODE ? ' (시험 모드)' : ''}`);
+  if (scrim) console.log('오늘 내전 명단을 불러왔어요.');
 });
 
 client.on(Events.InteractionCreate, async (i) => {
   try {
     if (i.isChatInputCommand()) {
-      if (i.commandName === '추천') {
-        const label = `${i.options.getInteger('세트')}세트 ${i.options.getString('차례')}`;
-        const survivors = [1, 2, 3, 4].map((n) => {
-          const user = i.options.getUser(`생존자${n}`);
-          const member = i.options.getMember(`생존자${n}`);
-          return { id: user.id, name: names[user.id] ?? member?.displayName ?? user.username, bot: user.bot };
+      const organizerOnly = ['내전', '결과', '마감'].includes(i.commandName);
+      if (organizerOnly && i.user.id !== ORGANIZER_ID)
+        return i.reply({ content: '운영자만 쓸 수 있어요.', flags: ephemeral });
+
+      if (i.commandName === '내전') {
+        const first = [], second = [];
+        for (let n = 1; n <= 4; n++) {
+          first.push(await memberName(i, `선공${n}`));
+          second.push(await memberName(i, `후공${n}`));
+        }
+        const all = [...first, ...second];
+        if (all.some((p) => p.bot)) return i.reply({ content: '봇은 넣을 수 없어요.', flags: ephemeral });
+        if (!TEST_MODE && new Set(all.map((p) => p.id)).size !== 8)
+          return i.reply({ content: '8명을 서로 다르게 넣어 주세요.', flags: ephemeral });
+        const strip = (ps) => ps.map(({ id, name }) => ({ id, name }));
+        scrim = new Scrim(today(), strip(first), strip(second));
+        games.clear();
+        writeFileSync(statePath, JSON.stringify({ date: scrim.date, first: scrim.first, second: scrim.second }, null, 2));
+        const lines = Array.from({ length: GAME_COUNT }, (_, k) => {
+          const { killer } = scrim.lineup(k);
+          return `${gameLabel(k)}: 킬러 ${killer.name}`;
         });
-        if (survivors.some((s) => s.bot)) return i.reply({ content: '봇은 생존자로 넣을 수 없어요.', flags: ephemeral });
-        if (new Set(survivors.map((s) => s.id)).size !== 4)
-          return i.reply({ content: '생존자 4명을 서로 다르게 골라 주세요.', flags: ephemeral });
-        const old = findOpen(label);
-        if (old && !old.closed)
-          return i.reply({ content: `오늘 ${label} 투표가 이미 진행 중이에요. 다시 하려면 /추천마감 먼저.`, flags: ephemeral });
-        const poll = new Poll(String(++seq), label, survivors.map(({ id, name }) => ({ id, name })), i.options.getInteger('남은발전기'));
-        poll.date = today();
-        polls.set(poll.id, poll);
-        return i.reply(pollMessage(poll));
+        return i.reply(
+          `📋 **${scrim.date} 내전** 명단을 기억했어요.${TEST_MODE ? ' (시험 모드)' : ''}\n` +
+          `선공 팀: ${scrim.first.map((p) => p.name).join(', ')}\n후공 팀: ${scrim.second.map((p) => p.name).join(', ')}\n` +
+          lines.join('\n') + '\n판이 끝날 때마다 `/끝`을 입력해 주세요.');
       }
 
-      if (i.user.id !== ORGANIZER_ID) return i.reply({ content: '운영자만 쓸 수 있어요.', flags: ephemeral });
-
-      if (i.commandName === '추천결과') {
-        const mine = [...polls.values()].filter((p) => p.date === today());
-        const text = mine.length
-          ? mine.map((p) => (p.closed ? '' : '(진행 중) ') + p.summary()).join('\n')
-          : '오늘 투표가 없어요. (봇을 다시 켰다면 마감된 결과는 bot/results 파일에 있어요)';
-        return i.reply({ content: text, flags: ephemeral });
+      if (i.commandName === '끝') {
+        if (!scrim) return i.reply({ content: '오늘 내전 명단이 없어요. 운영자가 먼저 `/내전`을 입력해 주세요.', flags: ephemeral });
+        const chosen = i.options.getInteger('판');
+        const k = chosen ?? scrim.nextGame();
+        if (k === -1) return i.reply({ content: '8판을 다 했어요. 재경기라면 `판`을 골라 주세요.', flags: ephemeral });
+        if (chosen === null && Date.now() - lastStart < 60_000)
+          return i.reply({ content: '방금 다른 사람이 `/끝`을 눌렀어요. 정말 다음 판이 끝났다면 `판`을 골라 주세요.', flags: ephemeral });
+        return startGame(i, k);
       }
 
-      if (i.commandName === '추천마감') {
-        const label = `${i.options.getInteger('세트')}세트 ${i.options.getString('차례')}`;
-        const poll = findOpen(label);
-        if (!poll || poll.closed) return i.reply({ content: `진행 중인 오늘 ${label} 투표가 없어요.`, flags: ephemeral });
-        poll.close();
-        await i.reply({ content: `${label} 투표를 마감했어요. 결과는 DM으로 보냈어요.`, flags: ephemeral });
-        await poll.message?.edit(pollMessage(poll)).catch(() => {});
-        return finish(client, poll);
+      if (i.commandName === '결과') {
+        const list = scrim ? [...scrim.games.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => (g.closed ? '' : '(진행 중) ') + g.summary()) : [];
+        return i.reply({
+          content: list.length ? list.join('\n') : '오늘 결과가 없어요. (봇을 다시 켰다면 마감된 결과는 bot/results 파일에 있어요)',
+          flags: ephemeral,
+        });
+      }
+
+      if (i.commandName === '마감') {
+        const k = i.options.getInteger('판');
+        const open = scrim ? [...scrim.games.entries()].filter(([kk, g]) => !g.closed && (k === null || kk === k)).map(([, g]) => g) : [];
+        if (!open.length) return i.reply({ content: '진행 중인 판이 없어요.', flags: ephemeral });
+        await i.reply({ content: `${open.map((g) => g.label).join(', ')} 마감했어요. 결과는 DM으로 보냈어요.`, flags: ephemeral });
+        for (const g of open) {
+          g.close();
+          await finish(client, g);
+        }
       }
       return;
     }
 
-    if (i.isButton() && i.customId.startsWith('vote:')) {
-      const [, pollId, targetId] = i.customId.split(':');
-      const poll = polls.get(pollId);
-      if (!poll) return i.reply({ content: '이 투표는 이미 끝났거나 봇이 다시 켜졌어요.', flags: ephemeral });
-      poll.message = i.message;
-      const r = poll.vote(i.user.id, targetId);
-      const msg = {
-        ok: '투표됨 ✅',
-        closed: '이미 마감된 투표예요.',
-        'not-survivor': '이번 판 생존자만 투표할 수 있어요.',
-        self: '본인은 뽑을 수 없어요.',
-        already: '이미 투표했어요.',
-        'bad-target': '잘못된 버튼이에요.',
-      }[r];
-      await i.reply({ content: msg, flags: ephemeral });
-      if (r === 'ok') {
-        await i.message.edit(pollMessage(poll)).catch(() => {});
-        if (poll.closed) await finish(client, poll);
-      }
+    if (i.isButton()) {
+      const [kind, uid, a, b] = i.customId.split(':');
+      const entry = games.get(uid);
+      if (!entry || scrim?.games.get(entry.k) !== entry.game)
+        return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
+      const { game } = entry;
+
+      if (kind === 'v') {
+        const slot = Number(a);
+        if (game.survivors[slot]?.id !== i.user.id) return i.reply({ content: '이 투표는 다른 사람 거예요.' });
+        const r = game.vote(slot, Number(b));
+        if (r !== 'ok')
+          return i.reply({ content: { closed: '이미 마감됐어요.', self: '본인은 뽑을 수 없어요.', already: '이미 투표했어요.', bad: '잘못된 버튼이에요.' }[r] });
+        await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!`, components: [] });
+      } else if (kind === 'k') {
+        if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
+        const r = game.report(a, Number(b));
+        if (r !== 'ok') return i.reply({ content: r === 'closed' ? '이미 마감됐어요.' : '잘못된 버튼이에요.' });
+        await i.update(killerDm(uid, game));
+      } else return;
+
+      await game.message?.edit({ content: channelText(game) }).catch(() => {});
+      if (game.closed) await finish(client, game);
     }
   } catch (e) {
     console.error(e);
-    if (i.isRepliable() && !i.replied) await i.reply({ content: '오류가 났어요.', flags: ephemeral }).catch(() => {});
+    if (i.isRepliable() && !i.replied && !i.deferred) await i.reply({ content: '오류가 났어요.', flags: ephemeral }).catch(() => {});
   }
 });
 
