@@ -39,7 +39,7 @@ export const DETAIL_WEIGHT = 2;
 export const SHOWN_GAMES_FROM = '2026-12-05';
 // 생존자 기여도 비중: 엠블럼 > 탈출 > 투표 > 블러드포인트 (2026-12-07 사용자 결정). 없는 항목은 빼고 나머지끼리 다시 나눈다.
 export const CONTRIB_WEIGHTS = { emblems: 0.4, escape: 0.25, votes: 0.2, bloodpoints: 0.15 };
-// 엠블럼: 결과창 4개 중 목표·이타심·대담함만 쓴다(생존 엠블럼은 탈출과 겹침). 없음 0 / 동 1 / 은 2 / 금 3 / 무지개 4
+// 엠블럼: 결과창 4개 중 목표·이타심·대담함만 쓴다(생존 엠블럼은 탈출과 겹침). 없음 0 / 동 1 / 은 2 / 금 3 / 핏빛 4
 export const EMBLEM_KEYS = ['objective', 'altruism', 'boldness'];
 const EMBLEM_MAX = 4;
 const hasEmblems = (s) => s.emblems != null && EMBLEM_KEYS.every((k) => Number.isInteger(s.emblems[k]));
