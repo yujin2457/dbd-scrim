@@ -74,15 +74,20 @@ function credits(g, team, gensLeft) {
   };
   const bp = ratios('score', (s) => s.score > 0);
   const vote = ratios('votes', (s) => Number.isInteger(s.votes));
-  const cat = ratios('_cat', (s) => s._cat != null);
+  // 카테고리 BP는 캡처를 보낸 사람끼리만 비교한다. 못 보낸 사람은 기존처럼 킬러 결과창 블러드포인트(4명 평균 대비)로 계산 (2026-12-07 사용자 결정).
+  const sent = full ? g.survivors.filter((s) => s._cat != null) : [];
+  const catMean = sent.reduce((a, s) => a + s._cat, 0) / (sent.length || 1);
+  const cat = sent.length && catMean > 0 ? Object.fromEntries(sent.map((s) => [s.player, s._cat / catMean])) : null;
   // 탈출: 탈출 1, 사망 0을 팀 평균 대비 비율로. 아무도 탈출 못 했으면 모두 1(차이 없음).
   const esc = full ? (ratios('_esc', () => true) ?? Object.fromEntries(g.survivors.map((s) => [s.player, 1]))) : null;
   // 있는 항목끼리 비중을 다시 나눈다 (예: 투표 없으면 BP 77.8 : 탈출 22.2)
-  const parts = [[cat ?? bp, CONTRIB_WEIGHTS.bloodpoints], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes]].filter(([x]) => x);
-  const total = parts.reduce((a, [, w]) => a + w, 0);
+  const bpOf = cat || bp ? Object.fromEntries(team.map((p) => [p, cat?.[p] ?? bp?.[p]]).filter(([, x]) => x != null)) : null;
+  const parts = [[bpOf, CONTRIB_WEIGHTS.bloodpoints], [esc, CONTRIB_WEIGHTS.escape], [vote, CONTRIB_WEIGHTS.votes]].filter(([x]) => x);
   const out = {};
   for (const p of team) {
-    const r = total ? parts.reduce((a, [x, w]) => a + (w / total) * x[p], 0) : 1;
+    const mine = parts.filter(([x]) => x[p] != null); // 그 사람에게 없는 항목은 빼고 다시 나눈다
+    const t = mine.reduce((a, [, w]) => a + w, 0);
+    const r = t ? mine.reduce((a, [x, w]) => a + (w / t) * x[p], 0) : 1;
     out[p] = Math.min(1, Math.max(0, base + CONTRIB * (r - 1)));
   }
   return out;
