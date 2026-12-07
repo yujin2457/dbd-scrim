@@ -469,7 +469,9 @@ async function saveShots(msg) {
   if (!images.length) return;
   const game = gameOf(msg.author.id);
   if (!game) return msg.reply(scrim ? '이번 내전에서 이미 끝난 판에 들어간 사람만 보낼 수 있어요.' : '지금 진행 중인 내전이 없어서 저장하지 않았어요.');
-  const who = [game.killer, ...game.survivors].find((p) => p.id === msg.author.id)?.name ?? msg.author.username;
+  const asKiller = game.killer.id === msg.author.id;
+  const role = asKiller ? '킬러' : '생존자';
+  const who = (asKiller ? game.killer : game.survivors.find((p) => p.id === msg.author.id))?.name ?? msg.author.username;
   const dir = shotDir(scrim.date);
   mkdirSync(dir, { recursive: true });
   let saved = 0;
@@ -478,14 +480,14 @@ async function saveShots(msg) {
       const res = await fetch(a.url);
       if (!res.ok) throw new Error(String(res.status));
       const ext = (a.name?.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
-      const name = `${game.set}세트${game.side}_${who.replace(/[\\/:*?"<>|]/g, '')}_${Date.now()}${saved}.${ext}`;
+      const name = `${game.set}세트${game.side}_${role}_${who.replace(/[\\/:*?"<>|]/g, '')}_${Date.now()}${saved}.${ext}`;
       writeFileSync(join(dir, name), Buffer.from(await res.arrayBuffer()));
       saved++;
     } catch (e) {
       console.error('캡처 저장 실패:', e.message);
     }
   }
-  await msg.reply(saved ? `📸 **${game.label}** 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
+  await msg.reply(saved ? `📸 **${game.label}** ${role} 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
 }
 
 async function stopScrim(client) {
