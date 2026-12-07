@@ -2,7 +2,7 @@ import { decryptJson } from './crypto.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
-import { ratings, RATING_BASE } from './rating.js';
+import { ratings, RATING_BASE, KILLER_WEIGHT } from './rating.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -379,7 +379,7 @@ function viewRating() {
   const lowBoth = (o) => low(Math.min(o.survivorGames, o.killerGames * 4));
   return `<h1>레이팅(임시)</h1>
   <section class="rating">
-  <h2>종합 점수</h2>
+  <h2>종합 점수 <small class="muted h-note">킬러 ${Math.round(KILLER_WEIGHT * 10)} : 생존자 ${Math.round((1 - KILLER_WEIGHT) * 10)}</small></h2>
   <div class="scroll"><table class="sortable">
     <thead><tr><th class="n">#</th><th>이름</th><th class="n">종합</th><th class="n">생존자</th><th class="n">킬러</th><th class="n">생존자 판</th><th class="n">킬러 판</th></tr></thead>
     <tbody>${r.overall.map((o, i) => `<tr>

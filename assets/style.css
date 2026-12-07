@@ -297,3 +297,4 @@ tbody tr:hover { background: var(--panel); }
 .rating small.down { color: #e07a6a; }
 .rating-adj { max-width: 640px; margin: 32px auto 0; border: 1px solid var(--line); border-radius: 8px; }
 .rating-adj > .scroll { padding: 0 16px 12px; }
+h2 .h-note { font-size: 13px; font-weight: 400; margin-left: 6px; }
