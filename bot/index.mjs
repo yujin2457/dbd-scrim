@@ -276,7 +276,7 @@ function draftPage(draft, page) {
       : row(btn('s:back', '◀ 선공 팀'), btn('s:mgr', '다음: 운영진 ▶', ButtonStyle.Primary, !filled));
   return {
     content:
-      `**내전 시작 (${page + 1}/2) · ${page === 0 ? '선공' : '후공'} 팀**\n세트마다 킬러를 할 사람을 골라 주세요. 같은 팀 4명이 한 번씩이에요.` +
+      `**내전 시작 (${page + 1}/3) · ${page === 0 ? '선공' : '후공'} 팀**\n세트마다 킬러를 할 사람을 골라 주세요. 같은 팀 4명이 한 번씩이에요.` +
       (scrim ? '\n⚠️ 지금 진행 중인 내전은 새 명단으로 바뀌어요.' : '') +
       (unlinked.length ? `\n디스코드 연결 안 된 사람(목록에 없음): ${unlinked.join(', ')} → **플레이어 연결**` : ''),
     components: [...selects, nav],
@@ -287,7 +287,7 @@ function draftPage(draft, page) {
 function managerPage(ids, starting) {
   return {
     content:
-      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기을 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
+      `**${starting ? '내전 시작 (3/3) · ' : ''}운영진** (선택)\n경기 종료·재경기를 같이 누를 사람을 골라 주세요. 영재님은 항상 할 수 있어요.\n` +
       (ids.length ? `지금: ${ids.map((m) => `<@${m}>`).join(', ')}` : '지금: 없음 (영재님만)'),
     components: [
       row(new UserSelectMenuBuilder().setCustomId(starting ? 's:mgrsel' : 'm:sel').setPlaceholder('운영진 (최대 5명, 비워도 돼요)').setMinValues(0).setMaxValues(5).setDefaultUsers(ids)),
