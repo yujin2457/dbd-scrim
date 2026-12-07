@@ -9,8 +9,11 @@ export class Poll {
    * @param {string} id
    * @param {string} label 예: "1세트 선공"
    * @param {{id: string, name: string}[]} survivors 생존자 4명
+   * @param {number} [gensLeft] 게임이 끝났을 때 남은 발전기 0~5 (기록 필드 gensLeft)
    */
-  constructor(id, label, survivors) {
+  constructor(id, label, survivors, gensLeft) {
+    if (gensLeft !== undefined && !(Number.isInteger(gensLeft) && gensLeft >= 0 && gensLeft <= 5))
+      throw new Error('남은 발전기는 0~5개예요');
     if (survivors.length !== 4) throw new Error('생존자는 4명이어야 해요');
     if (new Set(survivors.map((s) => s.id)).size !== 4) throw new Error('생존자 4명이 서로 달라야 해요');
     this.id = id;
@@ -18,6 +21,7 @@ export class Poll {
     this.survivors = survivors;
     this.voted = new Set();
     this.counts = new Map(survivors.map((s) => [s.id, 0]));
+    this.gensLeft = gensLeft;
     this.closed = false;
   }
 
@@ -42,7 +46,7 @@ export class Poll {
     return this.voted.size;
   }
 
-  /** 기록에 붙여 넣을 한 줄. 예: "1세트 선공: 승훈 3, 득규 1" (0표는 생략) */
+  /** 기록에 붙여 넣을 한 줄. 예: "1세트 선공: 승훈 3, 득규 1 · 남은 발전기 2" (0표는 생략) */
   summary() {
     const parts = this.survivors
       .map((s) => ({ name: s.name, n: this.counts.get(s.id) }))
@@ -50,6 +54,7 @@ export class Poll {
       .sort((a, b) => b.n - a.n)
       .map((x) => `${x.name} ${x.n}`);
     const tail = this.votedCount < this.survivors.length ? ` (${this.votedCount}/4명 투표)` : '';
-    return `${this.label}: ${parts.length ? parts.join(', ') : '표 없음'}${tail}`;
+    const gens = this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : '';
+    return `${this.label}: ${parts.length ? parts.join(', ') : '표 없음'}${tail}${gens}`;
   }
 }

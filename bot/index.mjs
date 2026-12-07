@@ -1,7 +1,7 @@
 // 데바데 내전 생존자 추천 투표 봇.
 // 실행: npm start (bot/.env 필요, .env.example 참고)
 //
-// /추천      세트·차례·생존자 4명을 받아 투표 버튼을 올린다. 누구나 사용 가능.
+// /추천      세트·차례·남은 발전기·생존자 4명을 받아 투표 버튼을 올린다. 누구나 사용 가능.
 // /추천결과  오늘 결과를 운영자에게만(본인만 보이게) 보여 준다.
 // /추천마감  다 안 찍었어도 투표를 끝낸다. 운영자만.
 //
@@ -54,6 +54,8 @@ const commands = [
     .addStringOption((o) =>
       o.setName('차례').setDescription('선공/후공').setRequired(true)
         .addChoices({ name: '선공', value: '선공' }, { name: '후공', value: '후공' }))
+    .addIntegerOption((o) =>
+      o.setName('남은발전기').setDescription('게임이 끝났을 때 남은 발전기 (0 = 다 돌아감)').setRequired(true).setMinValue(0).setMaxValue(5))
     .addUserOption((o) => o.setName('생존자1').setDescription('생존자').setRequired(true))
     .addUserOption((o) => o.setName('생존자2').setDescription('생존자').setRequired(true))
     .addUserOption((o) => o.setName('생존자3').setDescription('생존자').setRequired(true))
@@ -71,7 +73,7 @@ const commands = [
 function pollMessage(poll) {
   const status = poll.closed ? '투표 마감' : `${poll.votedCount}/4명 투표함`;
   const content =
-    `🗳️ **${poll.label}** 생존자 추천 투표 · ${status}\n` +
+    `🗳️ **${poll.label}** 생존자 추천 투표 · ${status} · 남은 발전기 ${poll.gensLeft}개\n` +
     (poll.closed
       ? '결과는 공개하지 않아요.'
       : '이번 판 생존자 4명만, 본인 빼고 1명을 눌러 주세요. 익명이고 결과는 공개하지 않아요. 한 번 누르면 바꿀 수 없어요.');
@@ -126,7 +128,7 @@ client.on(Events.InteractionCreate, async (i) => {
         const old = findOpen(label);
         if (old && !old.closed)
           return i.reply({ content: `오늘 ${label} 투표가 이미 진행 중이에요. 다시 하려면 /추천마감 먼저.`, flags: ephemeral });
-        const poll = new Poll(String(++seq), label, survivors.map(({ id, name }) => ({ id, name })));
+        const poll = new Poll(String(++seq), label, survivors.map(({ id, name }) => ({ id, name })), i.options.getInteger('남은발전기'));
         poll.date = today();
         polls.set(poll.id, poll);
         return i.reply(pollMessage(poll));

@@ -43,3 +43,11 @@ test('생존자 4명이 아니면 거부', () => {
   assert.throws(() => new Poll('4', 'x', four.slice(0, 3)));
   assert.throws(() => new Poll('4', 'x', [four[0], four[0], four[1], four[2]]));
 });
+
+test('남은 발전기도 결과 줄에 같이', () => {
+  const p = new Poll('5', '1세트 후공', four, 2);
+  p.vote('a', 'b'); p.vote('b', 'a'); p.vote('c', 'b'); p.vote('d', 'b');
+  assert.equal(p.summary(), '1세트 후공: 득규 3, 승훈 1 · 남은 발전기 2');
+  assert.equal(new Poll('6', 'x', four, 0).gensLeft, 0);
+  assert.throws(() => new Poll('7', 'x', four, 6));
+});
