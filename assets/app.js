@@ -3,7 +3,6 @@ import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
 import { ratings, RATING_BASE } from './rating.js';
-import { TIER_VALUE } from './killer-tiers.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -371,19 +370,14 @@ function viewSurvivorPerks() {
   ${perkTable(rows, 'survivorPerks', '생존률', 'escapeRate', '채용 수')}`;
 }
 
-// ---------- 점수(임시) ----------
+// ---------- 레이팅(임시) ----------
 const diff = (r) => { const d = Math.round(r - RATING_BASE); return d > 0 ? `<small class="up">+${d}</small>` : d < 0 ? `<small class="down">${d}</small>` : ''; };
-const signed = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
 
 function viewRating() {
   const r = ratings(data);
-  if (!r.survivors.length) return '<h1>점수(임시)</h1><p class="muted">아직 기록된 게임이 없습니다.</p>';
-  const mates = (s) => {
-    const top = s.mates.filter((m) => m.avg > 0).slice(0, 3);
-    return top.length ? top.map((m) => `<span class="mate">${playerLink(m.player)} <small>${signed(m.avg)}</small></span>`).join('') : '<span class="muted">-</span>';
-  };
+  if (!r.survivors.length) return '<h1>레이팅(임시)</h1><p class="muted">아직 기록된 게임이 없습니다.</p>';
   const lowBoth = (o) => low(Math.min(o.survivorGames, o.killerGames * 4));
-  return `<h1>점수(임시)</h1>
+  return `<h1>레이팅(임시)</h1>
   <section class="rating">
   <h2>종합 점수</h2>
   <div class="scroll"><table class="sortable">
@@ -398,13 +392,13 @@ function viewRating() {
   <div class="split-col rating"><section>
   <h2>생존자 점수</h2>
   <div class="scroll"><table class="sortable">
-    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">탈출</th><th>잘 맞는 동료</th></tr></thead>
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">탈출률</th><th class="n">받은 추천</th></tr></thead>
     <tbody>${r.survivors.map((s, i) => `<tr>
       <td class="n">${i + 1}</td><td>${playerLink(s.player)}</td>
       <td class="n" data-v="${s.rating}"><span${low(s.games)}><b>${Math.round(s.rating)}</b> ${diff(s.rating)}</span></td>
       <td class="n">${s.games}</td>
-      <td class="n" data-v="${s.soloGames ? s.escapes / s.soloGames : -1}">${s.soloGames ? `${s.escapes}/${s.soloGames}` : '-'}</td>
-      <td class="mates">${mates(s)}</td></tr>`).join('')}</tbody>
+      <td class="n" data-v="${s.soloGames ? s.escapes / s.soloGames : -1}">${s.soloGames ? pct(s.escapes / s.soloGames) : '-'}</td>
+      <td class="n" data-v="${s.voteGames ? s.votes : -1}">${s.voteGames ? s.votes : '-'}</td></tr>`).join('')}</tbody>
   </table></div>
   </section><section>
   <h2>킬러 점수</h2>
@@ -415,28 +409,17 @@ function viewRating() {
       <td class="n" data-v="${k.rating}"><span${low(k.games)}><b>${Math.round(k.rating)}</b> ${diff(k.rating)}</span></td>
       <td class="n">${k.games}</td><td class="n">${k.avgKills.toFixed(2)}</td></tr>`).join('')}</tbody>
   </table></div>
-  <h2>킬러 종류 보정</h2>
+  </section></div>
+  <details class="rating-adj"><summary>킬러 종류 보정</summary>
   <div class="scroll"><table class="sortable">
-    <thead><tr><th>킬러</th><th class="n">티어</th><th class="n">보정</th><th class="n">판수</th></tr></thead>
+    <thead><tr><th>킬러</th><th class="n">티어</th><th class="n">보정</th><th class="n">예상 킬</th></tr></thead>
     <tbody>${r.characters.map((c) => `<tr>
       <td><div class="with-ico">${icon('killers', c.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(c.name)}">${esc(c.name)}</a></div></td>
       <td class="n" data-v="${-c.base}">${c.tier}</td>
       <td class="n" data-v="${c.adj}"><span${low(c.games)}>${c.adj >= 0.5 ? '+' : ''}${Math.round(c.adj)}</span></td>
-      <td class="n">${c.games}</td></tr>`).join('')}</tbody>
+      <td class="n" data-v="${c.expectedKills}">${c.expectedKills.toFixed(1)}</td></tr>`).join('')}</tbody>
   </table></div>
-  </section></div>
-  <details class="rating-how"><summary>계산 방법</summary><ul>
-    <li>모두 ${RATING_BASE}점에서 시작합니다. 한 게임은 킬러 1명과 생존자 4명의 대결로 봅니다.</li>
-    <li>강한 킬러 상대로 살아남으면 생존자 점수가 많이 오르고, 약한 킬러 상대로 죽으면 많이 내려갑니다. 킬러는 그 반대입니다.</li>
-    <li>종합 점수는 생존자 점수와 킬러 점수의 평균입니다. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(4명이 함께 4점을 막음)을 하므로 팀 점수에 걸린 몫이 양쪽 같다고 봅니다.</li>
-    <li>킬러 종류 보정(+면 강한 킬러): 우리가 정한 티어표(${Object.entries(TIER_VALUE).map(([t, v]) => `${t} ${v > 0 ? '+' : ''}${v}`).join(', ')})에서 시작하고, 기록이 쌓이면 실제 결과 쪽으로 조금씩 옮겨 갑니다. 강한 킬러로 킬을 내면 킬러 점수가 덜 오르고, 강한 킬러 상대로 살아남으면 생존자 점수가 더 오릅니다.</li>
-    <li>생존자 점수는 팀 결과(살아남은 인원 = 4 − 킬 수)를 기본으로 합니다. 결과창 점수(블러드포인트)가 기록된 게임은 팀 평균보다 점수가 높은 사람이 더 많이, 낮은 사람이 더 적게 받습니다. 그래서 어그로를 끌다 죽어도 기여가 크면 탈출한 동료보다 더 오를 수 있습니다.</li>
-    <li>생존자끼리 추천 투표(본인 제외, 익명, 1인 1표)를 한 게임은 기여도를 투표 70%, 블러드포인트 30%로 봅니다. 블러드포인트는 토템·상자처럼 승리와 상관없는 행동으로도 오르기 때문입니다.</li>
-    <li>결과창 점수도 투표도 없는 게임(킬 수만 기록한 게임 포함)은 생존자 4명이 팀 결과를 똑같이 받습니다.</li>
-    <li>판이 적은 사람은 ${RATING_BASE}점 쪽으로 당겨집니다. 판수 ${LOW_SAMPLE} 미만은 흐리게 보입니다. 기록이 늘 때마다 전체 게임을 다시 계산합니다.</li>
-    <li>잘 맞는 동료: 2판 이상 같이 생존자를 한 사람 중, 같이 한 판에서 생존자 팀이 기대보다 평균 몇 명 더 살았는지가 높은 순서입니다.</li>
-    <li>탈출: 결과창으로 기록한 게임에서 탈출한 판 / 그런 판수입니다.</li>
-  </ul></details>`;
+  </details>`;
 }
 
 // ---------- 표 정렬 ----------
