@@ -413,7 +413,9 @@ function personOf(value) {
 // 플레이어 연결: 운영자마다 고르는 중인 값
 const linkDrafts = new Map();
 function linkPage(d) {
-  const linked = roster.filter((p) => discordOf(p.id)).map((p) => `${p.name} = <@${discordOf(p.id)}>`);
+  const linkedPs = roster.filter((p) => discordOf(p.id));
+  const free = roster.filter((p) => !discordOf(p.id));
+  const linked = linkedPs.map((p) => `${p.name} = <@${discordOf(p.id)}>`);
   return {
     content:
       '**플레이어 연결** · 디스코드 사람과 사이트 이름을 하나씩 고르면 바로 저장돼요.\n' +
@@ -421,7 +423,15 @@ function linkPage(d) {
       (d.message ? `\n${d.message}` : ''),
     components: [
       row(new UserSelectMenuBuilder().setCustomId('l:user').setPlaceholder('디스코드 사람')),
-      row(new StringSelectMenuBuilder().setCustomId('l:player').setPlaceholder('사이트 이름').addOptions(roster.map((p) => ({ label: p.name, value: p.id })))),
+      // 이미 연결된 이름은 목록에서 뺀다. 잘못 연결했으면 아래 '연결 풀기'로 풀면 다시 나온다.
+      row(
+        free.length
+          ? new StringSelectMenuBuilder().setCustomId('l:player').setPlaceholder('사이트 이름 (아직 연결 안 된 사람)').addOptions(free.slice(0, 25).map((p) => ({ label: p.name, value: p.id })))
+          : new StringSelectMenuBuilder().setCustomId('l:player').setPlaceholder('모두 연결됐어요').addOptions([{ label: '-', value: '-' }]).setDisabled(true),
+      ),
+      ...(linkedPs.length
+        ? [row(new StringSelectMenuBuilder().setCustomId('l:unlink').setPlaceholder('잘못 연결했으면 여기서 연결 풀기').addOptions(linkedPs.slice(0, 25).map((p) => ({ label: p.name, value: p.id }))))]
+        : []),
     ],
     allowedMentions: { parse: [] },
   };
@@ -842,6 +852,13 @@ client.on(Events.InteractionCreate, async (i) => {
       if (id === 'l:user') d.user = i.values[0];
       if (id === 'l:player') d.player = i.values[0];
       d.message = '';
+      if (id === 'l:unlink') {
+        const pid = i.values[0];
+        for (const k of Object.keys(links)) if (links[k] === pid) delete links[k];
+        writeJson('players.json', links);
+        d.message = `↩️ ${rosterName(pid)} 연결을 풀었어요. 다시 고를 수 있어요.`;
+        return i.update(linkPage(d));
+      }
       if (d.user && d.player) {
         for (const k of Object.keys(links)) if (links[k] === d.player) delete links[k]; // 한 이름엔 한 사람
         links[d.user] = d.player;
