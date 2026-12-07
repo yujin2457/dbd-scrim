@@ -1,7 +1,8 @@
 // 데바데 내전 봇. 실행: npm start (bot/.env 필요, .env.example 참고)
 //
 // 봇 채널에 버튼 패널을 하나 두고 모든 걸 버튼으로 한다. 패널은 운영자가 그 채널에서 /패널 을 입력해 올린다.
-// 운영진: 내전 시작 때 운영자가 고른 사람들(그 내전 동안만). 경기 종료·재경기은 운영자와 운영진, 나머지는 운영자만.
+// 내전 시작: 아무나 누를 수 있지만, 한 사람이 누르면 그 내전이 끝날 때까지 그 사람(시작한 사람)과 운영자만 다시 누를 수 있다.
+// 운영진: 내전 시작 때 고른 사람들(그 내전 동안만). 경기 종료·재경기는 운영자·시작한 사람·운영진, 나머지는 운영자만.
 //   내전 시작   (운영자) 사이트 명단에서 선공 팀·후공 팀을 세트별 킬러 순서대로 고른다 → 1세트 선공부터 시작
 //   경기 종료   (운영진) 지금 판이 끝났다는 신호. 그 판 생존자 4명과 킬러에게 DM을 보낸다.
 //               생존자: 본인 뺀 생존자 1명 추천(익명). 킬러: 킬 수와 남은 발전기 수.
@@ -80,10 +81,11 @@ let done = []; // 사이트에 올릴 마감된 판들
     scrim.pending = s.pending ?? false;
     scrim.confirm = s.confirm ?? {};
     scrim.token = s.token ?? 'x';
+    scrim.starter = s.starter ?? null;
   }
 }
 const saveState = () =>
-  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], managers: scrim.managers ?? [], pending: !!scrim.pending, confirm: scrim.confirm ?? {}, token: scrim.token, done });
+  scrim && writeJson('state.json', { date: scrim.date, first: scrim.first, second: scrim.second, started: [...startedSet()], managers: scrim.managers ?? [], pending: !!scrim.pending, confirm: scrim.confirm ?? {}, token: scrim.token, starter: scrim.starter ?? null, done });
 const startedSet = () => new Set([...(scrim?.started ?? []), ...(scrim?.games.keys() ?? [])]);
 const nextGame = () => {
   const s = startedSet();
@@ -117,23 +119,23 @@ async function flash(client, channelId, content, ms = FLASH_MS) {
 
 function panelPayload() {
   let status;
-  if (!scrim) status = '진행 중인 내전이 없어요. 운영자가 **내전 시작**을 눌러 주세요.';
+  if (!scrim) status = startLock && !lockExpired() ? `⏳ <@${startLock.id}>님이 내전을 준비하고 있어요.` : '진행 중인 내전이 없어요. **내전 시작**을 눌러 주세요. (누구나, 먼저 누른 사람이 진행)';
   else if (scrim.pending) {
     const by = (st) => slots().filter((x) => (scrim.confirm[x.key] ?? 'wait') === st).map((x) => x.p.name);
     const yes = by('yes'), no = by('no'), wait = by('wait');
     status =
       `📋 **${scrim.date} 내전** 참여 확인 중 (${yes.length}/8)${TEST_MODE ? ' (시험 모드)' : ''}\n` +
       (yes.length ? `✅ ${yes.join(', ')}\n` : '') + (wait.length ? `⏳ ${wait.join(', ')}\n` : '') +
-      (no.length ? `❌ 불참: ${no.join(', ')} → 운영자가 **내전 시작**으로 명단을 바꿔 주세요.\n` : '') +
+      (no.length ? `❌ 불참: ${no.join(', ')} → 시작한 사람이 **내전 시작**으로 명단을 바꿔 주세요.\n` : '') +
       '8명 모두 참여를 누르면 1세트 선공부터 시작해요.';
   } else {
     const k = nextGame();
     const next = k === -1 ? '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.' : `지금 판: **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) → 끝나면 **경기 종료**`;
     const open = [...scrim.games.values()].filter((g) => !g.closed).map((g) => `🗳️ ${g.label} 투표 중 · 응답 ${g.answered}/5`);
-    status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}`;
+    status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}${shotLines()}`;
   }
   return {
-    content: `🎮 **데바데 내전 봇**\n${status}\n-# 경기 종료·재경기는 운영자${scrim?.managers?.length ? `와 운영진(${scrim.managers.map((m) => `<@${m}>`).join(', ')})` : ''}만 누를 수 있어요.`,
+    content: `🎮 **데바데 내전 봇**\n${status}\n-# ${scrim?.starter ? `내전 시작: <@${scrim.starter}> · ` : ''}경기 종료·재경기는 운영자${scrim?.starter && scrim.starter !== ORGANIZER_ID ? '·시작한 사람' : ''}${scrim?.managers?.length ? `·운영진(${scrim.managers.map((m) => `<@${m}>`).join(', ')})` : ''}만 누를 수 있어요.`,
     allowedMentions: { parse: [] },
     components: [
       row(
@@ -222,6 +224,32 @@ function channelText(game) {
 const SHOT_HINT = '📸 결과창(점수판) 캡처는 이 DM에 사진으로 보내 주세요. 블러드포인트는 킬러 결과창으로 기록해요.';
 const SURV_HINT = '📸 **본인 결과창**(목표·생존·이타심·대담함 블러드포인트가 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
 
+// 캡처 전송 여부: game.shots[역할] = 'sent' | 'no' (역할 = 'k' 킬러, 0~3 생존자 칸)
+const SHOT_MARK = { sent: '✅', no: '❌' };
+function shotLines() {
+  const gs = [...scrim.games.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => g);
+  if (!gs.length) return '';
+  const who = (g, key, p) => `${SHOT_MARK[g.shots?.[key]] ?? '⏳'}${p.name}`;
+  return '\n\n📸 **결과창 캡처** (✅ 보냄 · ❌ 못 보냄 · ⏳ 아직)\n' +
+    gs.map((g) => `${g.label}: 킬러 ${who(g, 'k', g.killer)} / ${g.survivors.map((p, n) => who(g, n, p)).join(' ')}`).join('\n');
+}
+
+function shotRow(uid, game, key) {
+  const st = game.shots?.[key];
+  return row(
+    btn(`x:${uid}:${key}:sent`, '전송했어요', st === 'sent' ? ButtonStyle.Success : ButtonStyle.Secondary),
+    btn(`x:${uid}:${key}:no`, '전송하지 못 했어요', st === 'no' ? ButtonStyle.Danger : ButtonStyle.Secondary),
+  );
+}
+const shotReply = (st) => (st === 'sent' ? '\n🙏 캡처 보내 줘서 고마워요!' : st === 'no' ? '\n📸 다음엔 꼭 보내주세요!' : '');
+
+function votedDm(uid, game, slot) {
+  return {
+    content: `✅ **${game.label}** 투표 완료. 고마워요!\n${SURV_HINT}\n캡처를 보냈나요?${shotReply(game.shots?.[slot])}`,
+    components: [shotRow(uid, game, slot)],
+  };
+}
+
 function survivorDm(uid, game, slot) {
   return {
     content:
@@ -241,10 +269,12 @@ function killerDm(uid, game) {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
       `킬 수: **${show(game.kills, '킬')}** · 남은 발전기: **${show(game.gensLeft, '개')}** (다 돌았으면 0)\n` +
-      (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT,
+      (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
+      (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n), game.closed))),
       ...[[0, 1, 2], [3, 4, 5]].map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed)))),
+      ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
   };
 }
@@ -254,10 +284,11 @@ function killerDm(uid, game) {
 const drafts = new Map(); // userId → { managers, first: [v×4], second: [v×4], teamA: [v], teamB: [v] }
 const newDraft = () => ({ managers: [], first: [null, null, null, null], second: [null, null, null, null], teamA: [], teamB: [] });
 
-function choices() {
+let chooser = ORGANIZER_ID; // 지금 명단을 고르는 사람 (시험 모드 '나' 칸에 쓴다)
+function choices(uid = chooser) {
   const list = roster.filter((p) => discordOf(p.id)).map((p) => ({ label: p.name, value: p.id }));
   // 시험 모드: 혼자서 8칸을 채울 수 있게 '나(시험 n)' 칸을 넣어 준다
-  if (TEST_MODE) for (let n = 1; n <= 8; n++) list.push({ label: `나(시험 ${n})`, value: `d:${ORGANIZER_ID}:${n}` });
+  if (TEST_MODE) for (let n = 1; n <= 8; n++) list.push({ label: `나(시험 ${n})`, value: `d:${uid}:${n}` });
   return list.slice(0, 25);
 }
 const optLabel = (v) => choices().find((o) => o.value === v)?.label ?? v;
@@ -430,6 +461,7 @@ async function finish(client, game) {
 
 async function startGame(client, channelId, k) {
   const game = scrim.start(k);
+  game.shots = {};
   const uid = String(++uidSeq);
   games.set(uid, { k, game });
   lastStart = Date.now();
@@ -487,6 +519,13 @@ async function saveShots(msg) {
     } catch (e) {
       console.error('캡처 저장 실패:', e.message);
     }
+  }
+  if (saved) {
+    // 사진을 보냈으면 '전송했어요'로 자동 표시 (시험 모드에선 아직 안 보낸 첫 칸)
+    const keys = asKiller ? ['k'] : game.survivors.map((p, n) => (p.id === msg.author.id ? n : null)).filter((n) => n !== null);
+    const key = keys.find((x) => game.shots?.[x] !== 'sent') ?? keys[0];
+    game.shots = { ...(game.shots ?? {}), [key]: 'sent' };
+    await refreshPanel(msg.client);
   }
   await msg.reply(saved ? `📸 **${game.label}** 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
 }
@@ -557,10 +596,18 @@ client.once(Events.ClientReady, async (c) => {
   await refreshPanel(c);
 });
 
-// 운영진(그 내전에서 운영자가 고른 사람)도 누를 수 있는 버튼. 나머지는 운영자만.
+// 운영진·시작한 사람도 누를 수 있는 버튼. 나머지는 운영자만(STARTER_OK는 시작한 사람도).
 const MANAGER_OK = new Set(['p:end', 'p:endforce', 'p:replay']);
+// 시작한 사람도 누를 수 있는 버튼 (명단 다시 짜기·확인 없이 시작·운영진 바꾸기)
+const STARTER_OK = /^(p:start|p:forcestart|p:managers|m:|s:)/;
 const isOrganizer = (i) => i.user.id === ORGANIZER_ID;
-const isManager = (i) => isOrganizer(i) || Boolean(scrim?.managers?.includes(i.user.id));
+const isStarter = (i) => Boolean(scrim?.starter && scrim.starter === i.user.id) || startLock?.id === i.user.id;
+const isManager = (i) => isOrganizer(i) || isStarter(i) || Boolean(scrim?.managers?.includes(i.user.id));
+
+// 내전 시작 잠금: 먼저 누른 사람만 명단을 짠다. 10분 동안 아무것도 안 하면 풀린다.
+let startLock = null; // { id, at }
+const LOCK_MS = 10 * 60_000;
+const lockExpired = () => !startLock || Date.now() - startLock.at > LOCK_MS;
 
 // 나만 보이는 답도 잠깐 뒤에 지운다
 const later = (i, ms) => setTimeout(() => i.deleteReply().catch(() => {}), ms);
@@ -587,8 +634,17 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     if (!i.isMessageComponent()) return;
     const id = i.customId;
+    if (id === 'p:start' || id.startsWith('s:')) chooser = i.user.id;
     if (MANAGER_OK.has(id)) {
-      if (!isManager(i)) return say(i, '운영자와 이번 내전 운영진만 누를 수 있어요.');
+      if (!isManager(i)) return say(i, '운영자·내전 시작한 사람·이번 내전 운영진만 누를 수 있어요.');
+    } else if (id === 'p:start') {
+      // 아무나. 단, 다른 사람이 준비 중이거나 진행 중인 내전이 있으면 그 사람(과 운영자)만
+      if (!isOrganizer(i)) {
+        if (scrim && scrim.starter !== i.user.id) return say(i, `이미 <@${scrim.starter ?? ORGANIZER_ID}>님이 시작한 내전이 있어요.`);
+        if (!scrim && startLock && !lockExpired() && startLock.id !== i.user.id) return say(i, `<@${startLock.id}>님이 지금 내전을 준비하고 있어요.`);
+      }
+    } else if (STARTER_OK.test(id)) {
+      if (!isOrganizer(i) && !isStarter(i)) return say(i, '운영자와 내전을 시작한 사람만 누를 수 있어요.');
     } else if (/^[pslm]:/.test(id) && !isOrganizer(i)) return say(i, '운영자만 누를 수 있어요.');
 
     // --- 패널 ---
@@ -596,6 +652,12 @@ client.on(Events.InteractionCreate, async (i) => {
       if (!roster.length) return say(i, '사이트 명단을 못 불러왔어요. `.env`의 사이트 비밀번호와 GitHub 토큰을 확인해 주세요.');
       const draft = newDraft();
       drafts.set(i.user.id, draft);
+      if (!scrim) {
+        startLock = { id: i.user.id, at: Date.now() };
+        setTimeout(() => lockExpired() && refreshPanel(i.client), LOCK_MS + 1_000); // 잠금이 풀리면 패널 문구도
+        await i.reply({ ...startManagerPage(draft), flags: ephemeral });
+        return refreshPanel(i.client);
+      }
       return i.reply({ ...startManagerPage(draft), flags: ephemeral });
     }
     if (id === 'p:end' || id === 'p:endforce') {
@@ -660,8 +722,13 @@ client.on(Events.InteractionCreate, async (i) => {
     if (id.startsWith('s:')) {
       const draft = drafts.get(i.user.id);
       if (!draft) return i.update({ content: '오래된 창이에요. **내전 시작**을 다시 눌러 주세요.', components: [] });
+      if (!scrim) {
+        if (startLock && !lockExpired() && startLock.id !== i.user.id && !isOrganizer(i))
+          return i.update({ content: `<@${startLock.id}>님이 지금 내전을 준비하고 있어요.`, components: [] });
+        startLock = { id: i.user.id, at: Date.now() }; // 누를 때마다 10분 연장
+      }
       if (id === 's:mgrsel') {
-        draft.managers = i.values.filter((v) => v !== ORGANIZER_ID);
+        draft.managers = i.values.filter((v) => v !== ORGANIZER_ID && v !== i.user.id);
         return i.update(startManagerPage(draft));
       }
       if (id === 's:to:mgr') return i.update(startManagerPage(draft));
@@ -700,15 +767,18 @@ client.on(Events.InteractionCreate, async (i) => {
             const p = personOf(v);
             return p;
           });
+        const prevStarter = scrim?.starter;
         scrim = new Scrim(today(), people(draft.first, '선공'), people(draft.second, '후공'));
         scrim.started = new Set();
         scrim.managers = draft.managers ?? [];
+        scrim.starter = prevStarter && isOrganizer(i) ? prevStarter : i.user.id;
         scrim.pending = true;
         scrim.confirm = {};
         scrim.token = Math.random().toString(36).slice(2, 8); // 예전 확인 DM 무효
         done = [];
         games.clear();
         drafts.delete(i.user.id);
+        startLock = null;
         saveState();
         await i.update({ content: '📨 8명에게 참여 확인 DM을 보내는 중이에요. 패널에서 확인 상황을 볼 수 있어요.', components: [] });
         later(i, 10_000);
@@ -716,7 +786,7 @@ client.on(Events.InteractionCreate, async (i) => {
         const failed = await askConfirm(i.client);
         if (failed.length && panel)
           await flash(i.client, panel.channelId,
-            `⚠️ ${[...new Set(failed)].join(', ')}님에게 참여 확인 DM을 못 보냈어요. 서버 이름 → 개인정보 보호 설정에서 'DM 허용'을 켜 주세요. 운영자는 **확인 없이 시작**을 누를 수도 있어요.`, 3 * 60_000);
+            `⚠️ ${[...new Set(failed)].join(', ')}님에게 참여 확인 DM을 못 보냈어요. 서버 이름 → 개인정보 보호 설정에서 'DM 허용'을 켜 주세요. 시작한 사람은 **확인 없이 시작**을 누를 수도 있어요.`, 3 * 60_000);
         return;
       }
       return;
@@ -740,7 +810,8 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.update(confirmDm(slot));
       if (ans !== 'yes') {
         try {
-          await (await i.client.users.fetch(ORGANIZER_ID)).send(`❌ ${slot.p.name}님이 ${scrim.date} 내전 **불참**을 눌렀어요. 패널의 **내전 시작**으로 명단을 바꿔 주세요.`);
+          for (const to of new Set([ORGANIZER_ID, scrim.starter].filter(Boolean)))
+            await (await i.client.users.fetch(to)).send(`❌ ${slot.p.name}님이 ${scrim.date} 내전 **불참**을 눌렀어요. 패널의 **내전 시작**으로 명단을 바꿔 주세요.`).catch(() => {});
         } catch {}
       }
       if (slots().every((x) => scrim.confirm[x.key] === 'yes')) return activate(i.client);
@@ -754,7 +825,7 @@ client.on(Events.InteractionCreate, async (i) => {
     }
     if (id === 'm:sel') {
       if (!scrim) return i.update({ content: '진행 중인 내전이 없어요.', components: [] });
-      scrim.managers = i.values.filter((v) => v !== ORGANIZER_ID);
+      scrim.managers = i.values.filter((v) => v !== ORGANIZER_ID && v !== scrim.starter);
       saveState();
       await i.update(managerPage(scrim.managers));
       return refreshPanel(i.client);
@@ -783,18 +854,27 @@ client.on(Events.InteractionCreate, async (i) => {
 
     // --- DM 투표 ---
     const [kind, uid, a, b] = id.split(':');
-    if (kind !== 'v' && kind !== 'k') return;
+    if (kind !== 'v' && kind !== 'k' && kind !== 'x') return;
     const entry = games.get(uid);
     if (!entry || scrim?.games.get(entry.k) !== entry.game)
       return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
     const { game } = entry;
+    if (kind === 'x') {
+      // 캡처 전송했어요 / 못 했어요 (마감 뒤에도 누를 수 있음)
+      const key = a === 'k' ? 'k' : Number(a);
+      const owner = key === 'k' ? game.killer : game.survivors[key];
+      if (owner?.id !== i.user.id) return i.reply({ content: '다른 사람의 버튼이에요.' });
+      game.shots = { ...(game.shots ?? {}), [key]: b === 'sent' ? 'sent' : 'no' };
+      await i.update(key === 'k' ? killerDm(uid, game) : votedDm(uid, game, key));
+      return refreshPanel(i.client);
+    }
     if (kind === 'v') {
       const slot = Number(a);
       if (game.survivors[slot]?.id !== i.user.id) return i.reply({ content: '이 투표는 다른 사람 거예요.' });
       const r = game.vote(slot, Number(b));
       if (r !== 'ok')
         return i.reply({ content: { closed: '이미 마감됐어요.', self: '본인은 뽑을 수 없어요.', already: '이미 투표했어요.', bad: '잘못된 버튼이에요.' }[r] });
-      await i.update({ content: `✅ **${game.label}** 투표 완료. 고마워요!\n${SURV_HINT}`, components: [] });
+      await i.update(votedDm(uid, game, slot));
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
       const r = game.report(a, Number(b));
