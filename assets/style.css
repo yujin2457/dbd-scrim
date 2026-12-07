@@ -291,3 +291,12 @@ tbody tr:hover { background: var(--panel); }
 .split-col > section { min-width: 0; }
 @media (max-width: 900px) { .split-col { grid-template-columns: 1fr; } }
 
+
+/* 점수(임시) */
+.rating small.up { color: #6fcf7f; }
+.rating small.down { color: #e07a6a; }
+.rating td.mates { white-space: normal; }
+.rating .mate { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.rating .mate small { color: var(--muted, #999); }
+.rating-how { margin-top: 28px; border: 1px solid var(--line); border-radius: 8px; }
+.rating-how ul { margin: 0; padding: 4px 32px 14px; color: var(--muted, #aaa); font-size: 14px; line-height: 1.7; }

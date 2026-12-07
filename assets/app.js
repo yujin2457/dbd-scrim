@@ -2,6 +2,7 @@ import { decryptJson } from './crypto.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
+import { ratings, RATING_BASE } from './rating.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -97,6 +98,7 @@ function route() {
   else if (page === 'perks' && arg === 'killer') html = viewKillerPerks();
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
   else if (page === 'killer' && arg) html = viewKiller(arg);
+  else if (page === 'rating') html = viewRating();
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
@@ -366,6 +368,49 @@ function viewSurvivorPerks() {
   return `<h1>생존자</h1>
   <h2>생존자 퍽 통계</h2>
   ${perkTable(rows, 'survivorPerks', '생존률', 'escapeRate', '채용 수')}`;
+}
+
+// ---------- 점수(임시) ----------
+const diff = (r) => { const d = Math.round(r - RATING_BASE); return d > 0 ? `<small class="up">+${d}</small>` : d < 0 ? `<small class="down">${d}</small>` : ''; };
+const signed = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
+
+function viewRating() {
+  const r = ratings(data);
+  if (!r.survivors.length) return '<h1>점수(임시)</h1><p class="muted">아직 기록된 게임이 없습니다.</p>';
+  const mates = (s) => {
+    const top = s.mates.filter((m) => m.avg > 0).slice(0, 3);
+    return top.length ? top.map((m) => `<span class="mate">${playerLink(m.player)} <small>${signed(m.avg)}</small></span>`).join('') : '<span class="muted">-</span>';
+  };
+  return `<h1>점수(임시)</h1>
+  <div class="split-col rating"><section>
+  <h2>생존자 점수</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">탈출</th><th>잘 맞는 동료</th></tr></thead>
+    <tbody>${r.survivors.map((s, i) => `<tr>
+      <td class="n">${i + 1}</td><td>${playerLink(s.player)}</td>
+      <td class="n" data-v="${s.rating}"><span${low(s.games)}><b>${Math.round(s.rating)}</b> ${diff(s.rating)}</span></td>
+      <td class="n">${s.games}</td>
+      <td class="n" data-v="${s.soloGames ? s.escapes / s.soloGames : -1}">${s.soloGames ? `${s.escapes}/${s.soloGames}` : '-'}</td>
+      <td class="mates">${mates(s)}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </section><section>
+  <h2>킬러 점수</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">평균 킬</th></tr></thead>
+    <tbody>${r.killers.map((k, i) => `<tr>
+      <td class="n">${i + 1}</td><td>${playerLink(k.player)}</td>
+      <td class="n" data-v="${k.rating}"><span${low(k.games)}><b>${Math.round(k.rating)}</b> ${diff(k.rating)}</span></td>
+      <td class="n">${k.games}</td><td class="n">${k.avgKills.toFixed(2)}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </section></div>
+  <details class="rating-how"><summary>계산 방법</summary><ul>
+    <li>모두 ${RATING_BASE}점에서 시작합니다. 한 게임은 킬러 1명과 생존자 4명의 대결로 봅니다.</li>
+    <li>강한 킬러 상대로 살아남으면 생존자 점수가 많이 오르고, 약한 킬러 상대로 죽으면 많이 내려갑니다. 킬러는 그 반대입니다.</li>
+    <li>결과창으로 기록한 게임은 생존자마다 탈출 여부를 따로 봐서, 같은 판에서도 점수가 갈립니다. 킬 수만 남은 게임은 상대 팀 4명이 함께 같은 결과를 받습니다.</li>
+    <li>판이 적은 사람은 ${RATING_BASE}점 쪽으로 당겨집니다. 판수 ${LOW_SAMPLE} 미만은 흐리게 보입니다. 기록이 늘 때마다 전체 게임을 다시 계산합니다.</li>
+    <li>잘 맞는 동료: 2판 이상 같이 생존자를 한 사람 중, 같이 한 판에서 생존자 팀이 기대보다 평균 몇 명 더 살았는지가 높은 순서입니다.</li>
+    <li>탈출: 결과창으로 기록한 게임에서 탈출한 판 / 그런 판수입니다.</li>
+  </ul></details>`;
 }
 
 // ---------- 표 정렬 ----------
