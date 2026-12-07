@@ -36,6 +36,7 @@ export const VOTE_WEIGHT = 0.7; // 투표와 블러드포인트가 둘 다 있�
 //   2킬 0.4 · 3킬 0.6 · 올킬+0개 0.8 · 올킬+3개 0.92 · 올킬+5개 1.0
 // 생존자 팀은 1 − 킬러 몫을 받는다. 남은 발전기 기록이 없는 올킬은 기록된 올킬의 평균(5판 미만이면 1개)으로 본다.
 export const GENS = 5;
+export const KILLER_WEIGHT = 0.6; // 종합 점수에서 킬러 점수 비중
 const DEFAULT_GENS_LEFT = 1;
 const MIN_GEN_RECORDS = 5;
 const hasGens = (g) => Number.isInteger(g.gensLeft);
@@ -145,13 +146,13 @@ export function ratings(data) {
       (SURVIVORS_PER_GAME + 1) * (1 - sigmoid(b - c)))) }))
     .sort((x, y) => y.adj - x.adj);
 
-  // 종합 점수 = 생존자 점수와 킬러 점수의 평균. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(1판에 4명이 4점을 나눠 막음)을
-  // 하므로, 팀 점수에 걸린 몫이 양쪽 같다고 보고 반반으로 섞는다. 한쪽 기록이 없으면 그쪽은 1000점으로 본다.
+  // 종합 점수 = 킬러 점수 × KILLER_WEIGHT + 생존자 점수 × (1 − KILLER_WEIGHT).
+  // 처음엔 반반이었으나 2026-12-07 사용자 요청으로 킬러 비중을 높였다. 한쪽 기록이 없으면 그쪽은 1000점으로 본다.
   const sBy = Object.fromEntries(survivors.map((e) => [e.player, e]));
   const kBy = Object.fromEntries(killers.map((e) => [e.player, e]));
   const overall = [...new Set([...Object.keys(sBy), ...Object.keys(kBy)])].map((p) => {
     const sr = sBy[p]?.rating ?? RATING_BASE, kr = kBy[p]?.rating ?? RATING_BASE;
-    return { player: p, rating: (sr + kr) / 2, survivor: sr, killer: kr,
+    return { player: p, rating: KILLER_WEIGHT * kr + (1 - KILLER_WEIGHT) * sr, survivor: sr, killer: kr,
       survivorGames: sBy[p]?.games ?? 0, killerGames: kBy[p]?.games ?? 0 };
   }).sort((x, y) => y.rating - x.rating);
   return { overall, survivors, killers, characters, baseEscape: sigmoid(b) };
