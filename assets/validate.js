@@ -37,6 +37,7 @@ export function validate(data) {
     const survTeam = m.teams[g.killerTeam === 'A' ? 'B' : 'A'] ?? [];
     if (!killerTeam.includes(g.killer.player)) errs.push(`${where}: 킬러 담당자가 킬러 팀 멤버가 아님`);
     checkLoadout(errs, where + ' 킬러', g.killer.perks, g.killer.addons);
+    if (g.gensLeft != null && !(Number.isInteger(g.gensLeft) && g.gensLeft >= 0 && g.gensLeft <= 5)) errs.push(`${where}: 남은 발전기(gensLeft)는 0~5`);
     if (g.survivors.length === 0) {
       // 간단 기록: 킬 수만 있음
       if (!(Number.isInteger(g.kills) && g.kills >= 0 && g.kills <= 4)) errs.push(`${where}: 간단 기록은 킬 수(kills) 0~4가 필요함`);
@@ -46,7 +47,13 @@ export function validate(data) {
     for (const s of g.survivors) {
       if (!survTeam.includes(s.player)) errs.push(`${where}: 생존자 ${s.player}가 상대 팀 멤버가 아님`);
       if (!RESULTS.has(s.result)) errs.push(`${where}: 생존자 ${s.player} 결과 값 "${s.result}"`);
+      if (s.score != null && !(Number.isInteger(s.score) && s.score >= 0)) errs.push(`${where}: 생존자 ${s.player} 점수(score)는 0 이상 정수`);
+      if (s.votes != null && !(Number.isInteger(s.votes) && s.votes >= 0 && s.votes <= 3)) errs.push(`${where}: 생존자 ${s.player} 추천 표(votes)는 0~3`);
       checkLoadout(errs, `${where} 생존자 ${s.player}`, s.perks, s.addons);
+    }
+    if (g.survivors.some((s) => s.votes != null)) {
+      const total = g.survivors.reduce((a, s) => a + (s.votes ?? 0), 0);
+      if (!g.survivors.every((s) => s.votes != null) || total !== 4) errs.push(`${where}: 추천 표는 4명 모두 적고 합이 4여야 함 (지금 ${total})`);
     }
     const key = `${g.match}|${g.set}|${g.killerTeam}`;
     if (byMatch[key]) errs.push(`${where}: 같은 세트·팀 킬러 게임이 두 개`);

@@ -291,3 +291,9 @@ tbody tr:hover { background: var(--panel); }
 .split-col > section { min-width: 0; }
 @media (max-width: 900px) { .split-col { grid-template-columns: 1fr; } }
 
+
+/* 레이팅(임시) */
+.rating small.up { color: #6fcf7f; }
+.rating small.down { color: #e07a6a; }
+.rating-adj { max-width: 640px; margin: 32px auto 0; border: 1px solid var(--line); border-radius: 8px; }
+.rating-adj > .scroll { padding: 0 16px 12px; }

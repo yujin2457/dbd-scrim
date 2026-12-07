@@ -2,6 +2,7 @@ import { decryptJson } from './crypto.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
+import { ratings, RATING_BASE } from './rating.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -97,6 +98,7 @@ function route() {
   else if (page === 'perks' && arg === 'killer') html = viewKillerPerks();
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
   else if (page === 'killer' && arg) html = viewKiller(arg);
+  else if (page === 'rating') html = viewRating();
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
@@ -366,6 +368,58 @@ function viewSurvivorPerks() {
   return `<h1>생존자</h1>
   <h2>생존자 퍽 통계</h2>
   ${perkTable(rows, 'survivorPerks', '생존률', 'escapeRate', '채용 수')}`;
+}
+
+// ---------- 레이팅(임시) ----------
+const diff = (r) => { const d = Math.round(r - RATING_BASE); return d > 0 ? `<small class="up">+${d}</small>` : d < 0 ? `<small class="down">${d}</small>` : ''; };
+
+function viewRating() {
+  const r = ratings(data);
+  if (!r.survivors.length) return '<h1>레이팅(임시)</h1><p class="muted">아직 기록된 게임이 없습니다.</p>';
+  const lowBoth = (o) => low(Math.min(o.survivorGames, o.killerGames * 4));
+  return `<h1>레이팅(임시)</h1>
+  <section class="rating">
+  <h2>종합 점수</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">종합</th><th class="n">생존자</th><th class="n">킬러</th><th class="n">생존자 판</th><th class="n">킬러 판</th></tr></thead>
+    <tbody>${r.overall.map((o, i) => `<tr>
+      <td class="n">${i + 1}</td><td>${playerLink(o.player)}</td>
+      <td class="n" data-v="${o.rating}"><span${lowBoth(o)}><b>${Math.round(o.rating)}</b> ${diff(o.rating)}</span></td>
+      <td class="n" data-v="${o.survivor}">${Math.round(o.survivor)}</td><td class="n" data-v="${o.killer}">${Math.round(o.killer)}</td>
+      <td class="n">${o.survivorGames}</td><td class="n">${o.killerGames}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </section>
+  <div class="split-col rating"><section>
+  <h2>생존자 점수</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">탈출률</th><th class="n">받은 추천</th></tr></thead>
+    <tbody>${r.survivors.map((s, i) => `<tr>
+      <td class="n">${i + 1}</td><td>${playerLink(s.player)}</td>
+      <td class="n" data-v="${s.rating}"><span${low(s.games)}><b>${Math.round(s.rating)}</b> ${diff(s.rating)}</span></td>
+      <td class="n">${s.games}</td>
+      <td class="n" data-v="${s.soloGames ? s.escapes / s.soloGames : -1}">${s.soloGames ? pct(s.escapes / s.soloGames) : '-'}</td>
+      <td class="n" data-v="${s.voteGames ? s.votes : -1}">${s.voteGames ? s.votes : '-'}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </section><section>
+  <h2>킬러 점수</h2>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">평균 킬</th></tr></thead>
+    <tbody>${r.killers.map((k, i) => `<tr>
+      <td class="n">${i + 1}</td><td>${playerLink(k.player)}</td>
+      <td class="n" data-v="${k.rating}"><span${low(k.games)}><b>${Math.round(k.rating)}</b> ${diff(k.rating)}</span></td>
+      <td class="n">${k.games}</td><td class="n">${k.avgKills.toFixed(2)}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </section></div>
+  <details class="rating-adj"><summary>킬러 종류 보정</summary>
+  <div class="scroll"><table class="sortable">
+    <thead><tr><th>킬러</th><th class="n">티어</th><th class="n">보정</th><th class="n">예상 킬</th></tr></thead>
+    <tbody>${r.characters.map((c) => `<tr>
+      <td><div class="with-ico">${icon('killers', c.name, 'portrait small')}<a href="#/killer/${encodeURIComponent(c.name)}">${esc(c.name)}</a></div></td>
+      <td class="n" data-v="${-c.base}">${c.tier}</td>
+      <td class="n" data-v="${c.adj}"><span${low(c.games)}>${c.adj >= 0.5 ? '+' : ''}${Math.round(c.adj)}</span></td>
+      <td class="n" data-v="${c.expectedKills}">${c.expectedKills.toFixed(1)}</td></tr>`).join('')}</tbody>
+  </table></div>
+  </details>`;
 }
 
 // ---------- 표 정렬 ----------
