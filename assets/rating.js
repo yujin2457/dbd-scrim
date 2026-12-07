@@ -1,4 +1,4 @@
-// 점수(임시): 생존자·킬러 레이팅
+// 레이팅(임시): 생존자·킬러 레이팅
 // 한 게임 = 킬러 1명 vs 생존자 4명. 모두 1000점에서 시작한다.
 // 생존자가 살아남을 확률 = σ(기준값 + 생존자 실력 − 킬러 실력)  (Elo 눈금: 400점 차 = 10배)
 // - 생존자 점수는 팀 결과("4 − 킬 수"명 생존)를 기본으로, 결과창 점수(블러드포인트)로 기여도만큼 나눠 받는다.
@@ -123,7 +123,9 @@ export function ratings(data) {
   // 킬러 종류 보정: 판수와 함께 Elo 눈금으로 (+면 강한 킬러)
   const charGames = {};
   for (const { g } of games) charGames[g.killer.character] = (charGames[g.killer.character] ?? 0) + 1;
-  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)] }))
+  const characters = Object.entries(C).map(([name, c]) => ({ name, tier: tierOf(name), games: charGames[name], adj: c * ELO, base: TIER_VALUE[tierOf(name)],
+    // 예상 킬 수: 평균 실력(1000점) 생존자 4명 vs 평균 실력 킬러 담당자일 때
+    expectedKills: SURVIVORS_PER_GAME * (1 - sigmoid(b - c)) }))
     .sort((x, y) => y.adj - x.adj);
 
   // 종합 점수 = 생존자 점수와 킬러 점수의 평균. 내전 한 번에 킬러 1판(최대 4점)과 생존자 4판(1판에 4명이 4점을 나눠 막음)을
