@@ -403,12 +403,11 @@ function viewRating() {
   </section><section>
   <h2>킬러 점수</h2>
   <div class="scroll"><table class="sortable">
-    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">평균 킬</th><th class="n">남은 발전기</th></tr></thead>
+    <thead><tr><th class="n">#</th><th>이름</th><th class="n">점수</th><th class="n">판수</th><th class="n">평균 킬</th></tr></thead>
     <tbody>${r.killers.map((k, i) => `<tr>
       <td class="n">${i + 1}</td><td>${playerLink(k.player)}</td>
       <td class="n" data-v="${k.rating}"><span${low(k.games)}><b>${Math.round(k.rating)}</b> ${diff(k.rating)}</span></td>
-      <td class="n">${k.games}</td><td class="n">${k.avgKills.toFixed(2)}</td>
-      <td class="n" data-v="${k.avgGensLeft ?? -1}">${k.avgGensLeft == null ? '-' : k.avgGensLeft.toFixed(1)}</td></tr>`).join('')}</tbody>
+      <td class="n">${k.games}</td><td class="n">${k.avgKills.toFixed(2)}</td></tr>`).join('')}</tbody>
   </table></div>
   </section></div>
   <details class="rating-adj"><summary>킬러 종류 보정</summary>
