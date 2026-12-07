@@ -33,6 +33,8 @@ const CONTRIB = 0.5; // 기여 비율 1배 차이당 더하고 빼는 몫
 // 탈출을 조금 넣는 이유: 탈출도 실력이지만, 해치·동료 희생으로 나가는 경우가 있어 크게 두지 않는다.
 // 경기 반영 비율 (2026-12-07 사용자 요청): 결과창으로 기록한 판(개인 탈출·기여까지 앎)을 킬 수만 있는 판보다 크게 본다.
 export const DETAIL_WEIGHT = 2;
+// 킬러 점수·킬러 종류 보정에는 결과창 판도 간단 기록과 같은 무게로 반영
+export const KILLER_DETAIL_WEIGHT = 1;
 export const CONTRIB_WEIGHTS = { votes: 0.6, escape: 0.2, bloodpoints: 0.2 };
 // 남은 발전기(gensLeft: 게임이 끝났을 때 안 돌아간 발전기 0~5)는 올킬일 때만 추가 점수로 본다 (2026-12-07 사용자 결정).
 // 올킬을 못 하면 생존자가 발전기를 다 돌리고 나간 것이라 남은 발전기에 의미가 없다.
@@ -83,7 +85,7 @@ export function ratings(data) {
     const alive = SURVIVORS_PER_GAME - killsOf(g);
     games.push({ g, team, killer, alive });
     const ch = g.killer.character;
-    for (const [p, y] of Object.entries(credits(g, team, hasGens(g) ? g.gensLeft : defaultGens))) obs.push({ p, killer, ch, y, w: isSimple(g) ? 1 : DETAIL_WEIGHT });
+    for (const [p, y] of Object.entries(credits(g, team, hasGens(g) ? g.gensLeft : defaultGens))) obs.push({ p, killer, ch, y, w: isSimple(g) ? 1 : DETAIL_WEIGHT, wk: isSimple(g) ? 1 : KILLER_DETAIL_WEIGHT });
   }
 
   // C: 킬러 종류 보정 (강한 킬러일수록 +). 같은 킬 수라도 약한 킬러로 냈으면 킬러 담당자가 더 인정받고,
@@ -102,11 +104,13 @@ export function ratings(data) {
     for (const p in K) gK[p] = -K[p] / PRIOR_SD ** 2;
     for (const c in C) gC[c] = -(C[c] - C0(c)) / CHAR_SD ** 2;
     for (const o of obs) {
-      const r = o.w * (o.y - pred(o)); // 결과창 판은 DETAIL_WEIGHT배로 반영
-      gb += r;
+      const d = o.y - pred(o);
+      const r = o.w * d; // 결과창 판은 생존자 쪽에 DETAIL_WEIGHT배로 반영
+      const rk = o.wk * d; // 킬러 쪽은 KILLER_DETAIL_WEIGHT배
+      gb += (r + rk) / 2;
       gS[o.p] += r;
-      gK[o.killer] -= r;
-      gC[o.ch] -= r;
+      gK[o.killer] -= rk;
+      gC[o.ch] -= rk;
     }
     b += (LR * 10 * gb) / people;
     for (const p in S) S[p] += LR * gS[p];
