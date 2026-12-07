@@ -1,8 +1,8 @@
 // 점수(임시): 생존자·킬러 레이팅
 // 한 게임 = 킬러 1명 vs 생존자 4명. 모두 1000점에서 시작한다.
 // 생존자가 살아남을 확률 = σ(기준값 + 생존자 실력 − 킬러 실력)  (Elo 눈금: 400점 차 = 10배)
-// - 생존자 점수는 팀 결과로 본다: 생존자 4명 평균 실력으로 "4 − 킬 수"명이 살았다고 보고, 4명이 같은 결과를 받는다.
-//   (개인 탈출로 보면 어그로를 끌다 죽은 사람이 손해를 봐서, 2026-12-07 사용자와 상의해 팀 결과로 정함)
+// - 생존자 점수는 팀 결과("4 − 킬 수"명 생존)를 기본으로, 결과창 점수(블러드포인트)로 기여도만큼 나눠 받는다.
+//   (개인 탈출로 보면 어그로를 끌다 죽은 사람이 손해를 봐서, 2026-12-07 사용자 요청으로 기여도 방식으로 정함)
 // - 간단 기록 게임은 생존자 이름이 없으므로 상대 팀 4명 전원을 생존자로 본다.
 // 판이 적어서 매 판 갱신(게임 순서에 따라 결과가 달라짐) 대신 전체 게임을 한 번에 맞춘다
 // (Bradley-Terry + 정규화). 정규화 때문에 판수가 적은 사람은 1000점 쪽으로 당겨진다.
@@ -22,6 +22,22 @@ function survivorTeam(data, g) {
   return m?.teams[g.killerTeam === 'A' ? 'B' : 'A'] ?? [];
 }
 
+// 생존자마다 받는 결과(0~1): 팀 결과(산 인원 / 4)를 기본으로, 결과창 점수(블러드포인트)가 있으면
+// 팀 평균보다 점수가 높은 만큼 더 받고 낮은 만큼 덜 받는다. 죽었어도 기여가 크면 탈출한 동료보다 더 받을 수 있다.
+const CONTRIB = 0.5; // 점수 비율 1배 차이당 더하고 빼는 몫
+function credits(g, team, alive) {
+  const base = alive / SURVIVORS_PER_GAME;
+  const scored = g.survivors.length === team.length && g.survivors.every((s) => s.score > 0);
+  const mean = scored ? g.survivors.reduce((a, s) => a + s.score, 0) / team.length : 0;
+  const out = {};
+  for (const p of team) {
+    const s = scored ? g.survivors.find((x) => x.player === p) : null;
+    const y = s ? base + CONTRIB * (s.score / mean - 1) : base;
+    out[p] = Math.min(1, Math.max(0, y));
+  }
+  return out;
+}
+
 export function ratings(data) {
   const games = [];
   const obs = []; // { team: [생존자], killer, n: 사람 수, y: 산 사람 수 }
@@ -29,26 +45,26 @@ export function ratings(data) {
     const team = survivorTeam(data, g);
     if (!team.length) continue;
     const killer = g.killer.player;
-    games.push({ g, team, killer, alive: SURVIVORS_PER_GAME - killsOf(g) });
-    // 생존자 4명이 팀 결과("4 − 킬 수"명 생존)를 함께 받는다. 어그로를 끌다 혼자 죽은 사람도 팀이 산 만큼 인정받는다.
-    obs.push({ team, killer, n: SURVIVORS_PER_GAME, y: SURVIVORS_PER_GAME - killsOf(g) });
+    const alive = SURVIVORS_PER_GAME - killsOf(g);
+    games.push({ g, team, killer, alive });
+    for (const [p, y] of Object.entries(credits(g, team, alive))) obs.push({ p, killer, y });
   }
 
   const S = {}, K = {};
-  for (const o of obs) { for (const p of o.team) S[p] ??= 0; K[o.killer] ??= 0; }
+  for (const o of obs) { S[o.p] ??= 0; K[o.killer] ??= 0; }
   let b = 0;
-  const pred = (o) => sigmoid(b + o.team.reduce((a, p) => a + S[p], 0) / o.team.length - K[o.killer]);
+  const pred = (o) => sigmoid(b + S[o.p] - K[o.killer]);
   // 경사 상승으로 최대 사후 확률 추정 (변수가 수십 개뿐이라 순식간에 끝난다)
-  const people = obs.reduce((a, o) => a + o.n, 0) || 1;
+  const people = obs.length || 1;
   for (let it = 0; it < ITER; it++) {
     const gS = {}, gK = {};
     let gb = 0;
     for (const p in S) gS[p] = -S[p] / PRIOR_SD ** 2;
     for (const p in K) gK[p] = -K[p] / PRIOR_SD ** 2;
     for (const o of obs) {
-      const r = o.y - o.n * pred(o);
+      const r = o.y - pred(o);
       gb += r;
-      for (const p of o.team) gS[p] += r / o.team.length;
+      gS[o.p] += r;
       gK[o.killer] -= r;
     }
     b += (LR * 10 * gb) / people;

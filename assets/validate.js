@@ -46,6 +46,7 @@ export function validate(data) {
     for (const s of g.survivors) {
       if (!survTeam.includes(s.player)) errs.push(`${where}: 생존자 ${s.player}가 상대 팀 멤버가 아님`);
       if (!RESULTS.has(s.result)) errs.push(`${where}: 생존자 ${s.player} 결과 값 "${s.result}"`);
+      if (s.score != null && !(Number.isInteger(s.score) && s.score >= 0)) errs.push(`${where}: 생존자 ${s.player} 점수(score)는 0 이상 정수`);
       checkLoadout(errs, `${where} 생존자 ${s.player}`, s.perks, s.addons);
     }
     const key = `${g.match}|${g.set}|${g.killerTeam}`;
