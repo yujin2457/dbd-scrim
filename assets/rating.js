@@ -167,7 +167,7 @@ export function ratings(data) {
   const overall = [...new Set([...Object.keys(sBy), ...Object.keys(kBy)])].map((p) => {
     const sr = sBy[p]?.rating ?? RATING_BASE, kr = kBy[p]?.rating ?? RATING_BASE;
     return { player: p, rating: KILLER_WEIGHT * kr + (1 - KILLER_WEIGHT) * sr, survivor: sr, killer: kr,
-      survivorGames: sBy[p]?.games ?? 0, killerGames: kBy[p]?.games ?? 0 };
+      survivorGames: sBy[p]?.games ?? 0, recentSurvivorGames: sBy[p]?.recentGames ?? 0, killerGames: kBy[p]?.games ?? 0 };
   }).sort((x, y) => y.rating - x.rating);
   return { overall, survivors, killers, characters, baseEscape: sigmoid(b) };
 }
