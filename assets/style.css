@@ -318,3 +318,8 @@ h2 .h-note { font-size: 13px; font-weight: 400; margin-left: 6px; }
 .tier-games { font-size: .72em; }
 @media (max-width: 600px) { .tier-label { width: 48px; } .tier-card { width: 70px; } }
 .tier-moved { font-size: .72em; font-weight: 600; } .tier-moved.up { color: #6fcf7f; } .tier-moved.down { color: #e07a6a; }
+
+.tier-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tier-toggle { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; font-size: .9em; }
+.tier-toggle:hover { background: #241e26; }
+.tier-card.compact { width: auto; padding: 2px; }
