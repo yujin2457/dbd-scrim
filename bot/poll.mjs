@@ -77,9 +77,8 @@ export class Game {
     return 'ok';
   }
 
-  /** 킬러 보고. 마감 전에는 고칠 수 있다. @returns {'ok'|'closed'|'bad'} */
+  /** 킬러 보고. 판이 마감된 뒤에도(내전 종료 전까지) 잘못 고른 것을 고칠 수 있다. @returns {'ok'|'bad'} */
   report(field, n) {
-    if (this.closed) return 'closed';
     const max = field === 'kills' ? 4 : field === 'gensLeft' ? 5 : -1;
     if (!(Number.isInteger(n) && n >= 0 && n <= max)) return 'bad';
     // 남은 발전기는 올킬(4킬)일 때만 고른다. 4킬이 아니게 고치면 지운다.
@@ -118,6 +117,7 @@ export class Game {
     const partial = this.votedSlots.size < 4 ? ` (${this.votedSlots.size}/4명 투표)` : '';
     const kills = this.kills !== undefined ? `${this.kills}킬` : '킬 수 미입력';
     const gens = this.kills !== 4 ? '' : this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : ' · 남은 발전기 미입력';
-    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}`;
+    const map = this.map ? ` · 맵 ${this.map}` : '';
+    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}${map}`;
   }
 }
