@@ -18,11 +18,15 @@
     .guide img { display: block; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); max-width: 100%; height: auto; }
     .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 12px; }
     .shots.stack { grid-template-columns: 1fr; max-width: 642px; margin-top: 14px; }
+    .pair { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; }
+    .pair img { margin-top: 0; }
+    .pair > img { flex: none; width: 194px; }
+    .pair > a { flex: 1; min-width: 0; }
     .shots figure { margin: 0; }
     .shots img { margin-top: 0; width: 100%; }
     .shots figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 6px; }
     @media (max-width: 720px) { .guide-wrap { max-width: none; } }
-    @media (max-width: 520px) { .shots { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .shots { grid-template-columns: 1fr; } .pair { flex-direction: column; } }
     @media (max-width: 520px) { .guide > li { padding: 64px 16px 16px; } .guide > li::before { left: 16px; top: 16px; } }
   </style>
 </head>
@@ -33,7 +37,10 @@
       <li>
         <h2>원령-봇 채널 열기</h2>
         <p>'원령-봇' 채널을 누르면, 각 팀별 순서와 현황판이 나옵니다!</p>
-        <img src="assets/guide/channel.png" alt="디스코드 채널 목록의 원령-봇 채널" width="194" height="363">
+        <div class="pair">
+          <img src="assets/guide/channel.png" alt="디스코드 채널 목록의 원령-봇 채널" width="194" height="363">
+          <a href="assets/guide/board.png" target="_blank"><img src="assets/guide/board.png" alt="원령-봇 채널의 현황판 예시" width="558" height="333"></a>
+        </div>
       </li>
       <li>
         <h2>경기가 끝나면 DM 확인</h2>
