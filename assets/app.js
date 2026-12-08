@@ -3,7 +3,8 @@ import { mergeBotResults } from './bot-results.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
-import { ratings, RATING_BASE, KILLER_WEIGHT } from './rating.js';
+import { ratings, RATING_BASE, KILLER_WEIGHT, TIER_SCALE } from './rating.js';
+import { KILLER_TIERS, TIER_VALUE, tierOf } from './killer-tiers.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -106,6 +107,7 @@ function route() {
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
   else if (page === 'killer' && arg) html = viewKiller(arg);
   else if (page === 'rating') html = viewRating();
+  else if (page === 'tiers') html = viewTiers();
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
@@ -427,6 +429,52 @@ function viewRating() {
       <td class="n" data-v="${c.expectedKills}">${c.expectedKills.toFixed(1)}</td></tr>`).join('')}</tbody>
   </table></div>
   </details>`;
+}
+
+// ---------- 킬러 티어 ----------
+// 우리 티어표(killer-tiers.js) + 레이팅이 쓰는 킬러 종류 보정값.
+// 보정값은 티어 기본값(티어표 점수 × TIER_SCALE)에서 출발해 내전 기록에 따라 바뀐다. 페이지를 열 때마다 새로 계산하니 기록이 늘면 바로 반영된다.
+function viewTiers() {
+  const live = Object.fromEntries(ratings(data).characters.map((c) => [c.name, c]));
+  const order = Object.keys(KILLER_TIERS); // SS → F
+  const baseOf = (t) => TIER_SCALE * TIER_VALUE[t];
+  // 출발 티어: 우리 티어표. 표에 없는 킬러는 C.
+  const start = {};
+  for (const [t, names] of Object.entries(KILLER_TIERS)) for (const n of names) start[n] = t;
+  for (const n of Object.keys(live)) start[n] ??= tierOf(n);
+  // 자동 이동: 보정값이 옆 티어의 기본값까지 가면(같거나 넘으면) 그 티어로 옮긴다. 조금 움직인 건 그대로 둔다.
+  const placed = (name) => {
+    const t0 = start[name], v = live[name]?.adj;
+    if (v == null) return t0;
+    const b0 = baseOf(t0);
+    if (v > b0) return order.filter((t) => baseOf(t) > b0 && baseOf(t) <= v + 1e-9)[0] ?? t0; // 가장 높이 닿은 티어
+    if (v < b0) return order.filter((t) => baseOf(t) < b0 && baseOf(t) >= v - 1e-9).at(-1) ?? t0; // 가장 낮게 닿은 티어
+    return t0;
+  };
+  const rows = Object.fromEntries(order.map((t) => [t, []]));
+  for (const name of Object.keys(start)) rows[placed(name)].push(name);
+  const sign = (v) => (Math.round(v) > 0 ? '+' : '') + Math.round(v);
+  const html = order.map((t) => {
+    const base = baseOf(t);
+    const cards = rows[t]
+      .map((name) => ({ name, c: live[name], v: live[name]?.adj ?? base }))
+      .sort((a, b) => b.v - a.v || (b.c?.games ?? 0) - (a.c?.games ?? 0))
+      .map(({ name, c, v }) => {
+        const from = start[name];
+        const moved = from !== t ? `<small class="tier-moved ${order.indexOf(t) < order.indexOf(from) ? 'up' : 'down'}">${order.indexOf(t) < order.indexOf(from) ? '▲' : '▼'} ${esc(from)}에서</small>` : '';
+        const d = Math.round(v - baseOf(from));
+        const move = c ? (d > 0 ? `<small class="up">▲${d}</small>` : d < 0 ? `<small class="down">▼${-d}</small>` : '<small class="muted">-</small>') : '';
+        return `<a class="tier-card${c ? '' : ' unplayed'}" href="#/killer/${encodeURIComponent(name)}" title="${esc(name)}${c ? ` · ${c.games}판 · 예상 ${c.expectedKills.toFixed(1)}킬` : ' · 아직 기록 없음'}">
+          ${icon('killers', name, 'portrait mid')}
+          <span class="tier-name">${esc(name)}</span>
+          <span class="tier-val"><b>${sign(v)}</b> ${move}</span>
+          ${moved || `<span class="tier-games muted">${c ? `${c.games}판` : '기록 없음'}</span>`}</a>`;
+      }).join('');
+    return `<div class="tier-row"><div class="tier-label t-${t.replace('+', 'p')}"><b>${esc(t)}</b><small>${sign(base)}</small></div><div class="tier-cards">${cards}</div></div>`;
+  }).join('');
+  return `<h1>킬러 티어</h1>
+  <p class="muted tier-note">숫자는 레이팅에 쓰는 킬러 보정값이에요. 우리 티어표의 기본값(왼쪽)에서 출발해 내전 기록에 따라 바뀌고, ▲▼는 원래 티어 기본값과의 차이예요. 보정값이 옆 티어의 기본값까지 가면 그 티어로 자동으로 옮겨져요.</p>
+  <section class="tiers">${html}</section>`;
 }
 
 // ---------- 표 정렬 ----------
