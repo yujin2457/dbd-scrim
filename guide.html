@@ -17,6 +17,7 @@
     .guide ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.8; }
     .guide img { display: block; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); max-width: 100%; height: auto; }
     .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 12px; }
+    .shots.stack { grid-template-columns: 1fr; max-width: 642px; margin-top: 14px; }
     .shots figure { margin: 0; }
     .shots img { margin-top: 0; width: 100%; }
     .shots figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 6px; }
@@ -41,6 +42,10 @@
           <li><b>생존자</b>: 그 판의 가장 잘했다고 생각하는 사람에게 투표</li>
           <li><b>살인마</b>: 킬 수와, 올킬했을 경우 남은 발전기 수</li>
         </ul>
+        <div class="shots stack">
+          <figure><a href="assets/guide/dm-survivor.png" target="_blank"><img src="assets/guide/dm-survivor.png" alt="생존자에게 오는 DM 예시" width="642" height="135"></a><figcaption>생존자</figcaption></figure>
+          <figure><a href="assets/guide/dm-killer.png" target="_blank"><img src="assets/guide/dm-killer.png" alt="살인마에게 오는 DM 예시" width="641" height="234"></a><figcaption>살인마</figcaption></figure>
+        </div>
       </li>
       <li>
         <h2>결과 화면 캡처 보내기</h2>
