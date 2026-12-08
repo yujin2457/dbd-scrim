@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>원령 봇 사용법</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .guide-wrap { max-width: 720px; margin: 0 auto; padding: 32px 20px 48px; }
+    .guide-wrap h1 { font-size: 26px; margin: 0 0 24px; }
+    .guide { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; gap: 18px; }
+    .guide > li { counter-increment: step; position: relative; padding: 18px 20px 18px 72px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .guide > li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; }
+    .guide h2 { margin: 4px 0 8px; font-size: 18px; }
+    .guide p { margin: 0 0 8px; line-height: 1.6; }
+    .guide ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.8; }
+    .guide img { display: block; margin-top: 12px; border-radius: 8px; border: 1px solid var(--line); max-width: 100%; height: auto; }
+    @media (max-width: 520px) { .guide > li { padding: 64px 16px 16px; } .guide > li::before { left: 16px; top: 16px; } }
+  </style>
+</head>
+<body>
+  <main class="guide-wrap">
+    <h1>원령 봇 사용법</h1>
+    <ol class="guide">
+      <li>
+        <h2>원령-봇 채널 열기</h2>
+        <p>'원령-봇' 채널을 누르면, 각 팀별 순서와 현황판이 나옵니다!</p>
+        <img src="assets/guide/channel.png" alt="디스코드 채널 목록의 원령-봇 채널" width="194" height="363">
+      </li>
+      <li>
+        <h2>경기가 끝나면 DM 확인</h2>
+        <p>매 판 경기가 끝나면, 원령 봇에게 DM이 오는데, 이를 잘 읽어보고, 각 상황에 맞는 걸 고르시면 됩니다!</p>
+        <ul>
+          <li><b>생존자</b>: 그 판의 가장 잘했다고 생각하는 사람에게 투표</li>
+          <li><b>살인마</b>: 킬 수와, 올킬했을 경우 남은 발전기 수</li>
+        </ul>
+      </li>
+      <li>
+        <h2>결과 화면 캡처 보내기</h2>
+        <p>추가로, 본인의 결과 화면(왼쪽 = 생존자, 오른쪽 = 살인마)을 캡처해서, 디스코드의 원령 봇에게 DM으로 전달해주시면 됩니다!</p>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>

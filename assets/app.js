@@ -106,7 +106,6 @@ function route() {
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
   else if (page === 'killer' && arg) html = viewKiller(arg);
   else if (page === 'rating') html = viewRating();
-  else if (page === 'guide') html = viewGuide();
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
@@ -456,27 +455,4 @@ function makeSortable(table) {
     th.addEventListener('click', sort);
     th.addEventListener('keydown', (e) => { if (e.key === 'Enter') sort(); });
   });
-}
-
-function viewGuide() {
-  return `<h2>사용법</h2>
-  <ol class="guide">
-    <li>
-      <h3><b>원령-봇</b> 채널 열기</h3>
-      <p>'원령-봇' 채널을 누르면, 각 팀별 순서와 현황판이 나옵니다!</p>
-      <img src="assets/guide/channel.png" alt="디스코드 채널 목록의 원령-봇 채널" width="194" height="363">
-    </li>
-    <li>
-      <h3>경기가 끝나면 DM 확인</h3>
-      <p>매 판 경기가 끝나면, 원령 봇에게 DM이 오는데, 이를 잘 읽어보고, 각 상황에 맞는 걸 고르시면 됩니다!</p>
-      <ul>
-        <li><b>생존자</b>: 그 판의 가장 잘했다고 생각하는 사람에게 투표</li>
-        <li><b>살인마</b>: 킬 수와, 올킬했을 경우 남은 발전기 수</li>
-      </ul>
-    </li>
-    <li>
-      <h3>결과 화면 캡처 보내기</h3>
-      <p>추가로, 본인의 결과 화면(왼쪽 = 생존자, 오른쪽 = 살인마)을 캡처해서, 디스코드의 원령 봇에게 DM으로 전달해주시면 됩니다!</p>
-    </li>
-  </ol>`;
 }
