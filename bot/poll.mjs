@@ -121,3 +121,28 @@ export class Game {
     return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}${map}`;
   }
 }
+
+/**
+ * 콜드 게임 계산. 남은 판에서 상대 팀이 모두 4킬을 해도 못 따라오면 콜드 게임(동점은 콜드 아님).
+ * 끝난 판 중 킬 수가 아직 안 들어온 판이 있으면 계산하지 않는다(null).
+ * @param {Map<number, {kills?: number}>} games 판 번호 → 판
+ * @param {number} next 지금 판 번호 (-1 이면 다 함)
+ * @returns {null | {decided: 'A'|'B'} | {threat: {game: number, team: 'A'|'B', kills: number}}}
+ */
+export function coldStatus(games, next) {
+  const score = { A: 0, B: 0 }, left = { A: 0, B: 0 };
+  for (let k = 0; k < GAME_COUNT; k++) {
+    const team = k % 2 === 0 ? 'A' : 'B';
+    const g = games.get(k);
+    if (g && g.kills !== undefined) score[team] += g.kills;
+    else if (g) return null; // 킬 수 기다리는 중
+    else left[team]++;
+  }
+  for (const [t, o] of [['A', 'B'], ['B', 'A']]) {
+    if (score[t] > score[o] + 4 * left[o]) return { decided: t };
+  }
+  if (next < 0 || games.get(next)) return null;
+  const t = next % 2 === 0 ? 'A' : 'B', o = t === 'A' ? 'B' : 'A';
+  const need = score[o] + 4 * left[o] - score[t] + 1;
+  return need >= 1 && need <= 4 ? { threat: { game: next, team: t, kills: need } } : null;
+}

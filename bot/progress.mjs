@@ -2,7 +2,7 @@
 // 세트별 킬러, 판 상태(끝남·투표 중·지금 판·예정), 킬러가 입력한 킬 수와 팀 점수만 보여 준다. 추천 표는 안 넣는다.
 
 import { existsSync } from 'node:fs';
-import { GAME_COUNT, gameInfo } from './poll.mjs';
+import { GAME_COUNT, gameInfo, coldStatus } from './poll.mjs';
 
 let canvasLib = null;
 let FONT = 'sans-serif';
@@ -36,6 +36,7 @@ const COLOR = {
   live: '#23a55a',
   vote: '#f0b232',
   skull: '#ed4245',
+  cold: '#ff6b2c',
 };
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -62,7 +63,7 @@ export async function renderProgress(scrim, started, next) {
     console.error('진행 그림을 못 그려요 (npm install 을 다시 해 주세요):', e.message);
     return null;
   }
-  const W = 960, rowH = 96, top = 150, H = top + rowH * 4 + 40;
+  const W = 960, rowH = 96, top = 172, H = top + rowH * 4 + 40;
   const canvas = lib.createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   const font = (size, bold) => `${bold && FONT === 'KR' ? 'bold ' : ''}${size}px "${FONT}"`;
@@ -112,6 +113,22 @@ export async function renderProgress(scrim, started, next) {
     ctx.textAlign = 'left';
   }
 
+  // 콜드 게임 위기 / 확정
+  const cold = scrim.pending ? null : coldStatus(scrim.games, next);
+  if (cold) {
+    ctx.font = font(18, true);
+    ctx.fillStyle = COLOR.cold;
+    if (cold.decided) {
+      ctx.fillText(`콜드 게임 · ${cold.decided === 'A' ? '선공' : '후공'} 팀 승리 확정`, 32, 120);
+    } else {
+      const { game, team, kills } = cold.threat;
+      const { set, side } = gameInfo(game);
+      const killer = (team === 'A' ? scrim.first : scrim.second)[set - 1];
+      ctx.fillText(`콜드 게임 위기 · ${set}세트 ${side} ${killer.name} ${kills}킬 이상이면 ${team === 'A' ? '선공' : '후공'} 팀 콜드승`, 32, 120, W - 64);
+    }
+  }
+  const threatGame = cold?.threat?.game ?? -1;
+
   // 열 제목
   const colX = { A: 120, B: 540 }, colW = 400;
   ctx.font = font(17, true);
@@ -148,7 +165,7 @@ export async function renderProgress(scrim, started, next) {
       ctx.restore();
       if (isNext) {
         roundRect(ctx, x, cy, colW, ch, 12);
-        ctx.strokeStyle = COLOR.live;
+        ctx.strokeStyle = k === threatGame ? COLOR.cold : COLOR.live;
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -194,6 +211,11 @@ export async function renderProgress(scrim, started, next) {
         ctx.fillStyle = COLOR.live;
         ctx.font = font(20, true);
         ctx.fillText('▶ 지금 판', rx, cy + 52);
+        if (k === threatGame) {
+          ctx.fillStyle = COLOR.cold;
+          ctx.font = font(15, true);
+          ctx.fillText(`콜드 게임 위기 · ${cold.threat.kills}킬 이상`, rx, cy + 24);
+        }
       } else {
         ctx.fillStyle = COLOR.sub;
         ctx.font = font(18);
