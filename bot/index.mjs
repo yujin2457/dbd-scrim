@@ -36,6 +36,7 @@ import {
 import { GAME_COUNT, Scrim, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 import { renderProgress } from './progress.mjs';
+import { REALMS, mapName } from './maps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -261,6 +262,17 @@ function survivorDm(uid, game, slot) {
   };
 }
 
+// 맵 고르기: 지역 → 맵 두 단계 (선택 목록은 25개까지라서). 맵이 하나뿐인 지역은 바로 정해진다.
+function mapRow(uid, game) {
+  if (game.realm) {
+    return row(new StringSelectMenuBuilder().setCustomId(`k:${uid}:map`).setPlaceholder(`${game.realm}의 맵 고르기`)
+      .addOptions([...REALMS[game.realm].map((m) => ({ label: m, value: m })), { label: '← 다른 지역 고르기', value: '-' }]));
+  }
+  return row(new StringSelectMenuBuilder().setCustomId(`k:${uid}:realm`)
+    .setPlaceholder(game.map ? `맵: ${game.map} (바꾸려면 지역부터 다시)` : '맵 고르기: 먼저 지역을 골라 주세요')
+    .addOptions(Object.keys(REALMS).map((r) => ({ label: r, value: r }))));
+}
+
 function killerDm(uid, game) {
   const pick = (field, n) => (game[field] === n ? ButtonStyle.Success : ButtonStyle.Secondary);
   const show = (v, unit) => (v === undefined ? '아직 안 고름' : `${v}${unit}`);
@@ -270,10 +282,12 @@ function killerDm(uid, game) {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
       `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** ` + (game.gensLeft === undefined ? ' ← 올킬이라 남은 발전기도 골라 주세요' : '') : '') + '\n' +
+      `맵: **${game.map ?? '아직 안 고름'}**\n` +
       (ready ? '입력 완료! 잘못 골랐으면 **내전 종료 전까지** 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
       (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n)))),
+      mapRow(uid, game),
       ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n))))),
       ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
@@ -449,6 +463,7 @@ function siteEntry(game) {
     survivors: game.survivors.map((p, i) => ({ player: p.player ?? null, votes: game.counts[i] })),
     voted: game.votedSlots.size,
     kills: game.kills ?? null,
+    map: game.map ?? null,
     gensLeft: game.gensLeft ?? null,
   };
 }
@@ -552,7 +567,7 @@ async function stopScrim(client) {
     try {
       await uploadResults(done);
       const missing = [...new Set(done.flatMap((e) => [e.killer, ...e.survivors.map((s) => s.player)]).filter((p) => !p))];
-      note = `✅ ${done.length}판 결과를 사이트에 올렸어요. 그 판들이 사이트에 기록되면 추천 표와 남은 발전기가 같이 반영돼요.` +
+      note = `✅ ${done.length}판 결과를 사이트에 올렸어요. 그 판들이 사이트에 기록되면 추천 표·남은 발전기·맵이 같이 반영돼요.` +
         (missing.length ? '\n⚠️ 연결 안 된 사람이 있던 판은 일부가 빠질 수 있어요.' : '');
     } catch (e) {
       console.error('사이트 기록 실패:', e.message);
@@ -895,6 +910,24 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.update(votedDm(uid, game, slot));
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
+      if (a === 'realm' || a === 'map') {
+        const v = i.values?.[0];
+        if (a === 'realm' && REALMS[v]) {
+          if (REALMS[v].length === 1) { game.map = mapName(v, REALMS[v][0]); game.realm = undefined; }
+          else game.realm = v;
+        } else if (a === 'map') {
+          if (v !== '-' && game.realm && REALMS[game.realm].includes(v)) game.map = mapName(game.realm, v);
+          game.realm = undefined;
+        }
+        await i.update(killerDm(uid, game));
+        // 이미 마감된 판이면 사이트에 올릴 목록의 맵만 고친다
+        if (game.closed) {
+          const e = siteEntry(game);
+          done = done.map((x) => (x.set === e.set && x.side === e.side ? { ...x, map: e.map } : x));
+          saveState();
+        }
+        return;
+      }
       const wasClosed = game.closed;
       const before = `${game.kills}/${game.gensLeft}`;
       const r = game.report(a, Number(b));

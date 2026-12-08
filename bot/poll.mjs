@@ -117,6 +117,7 @@ export class Game {
     const partial = this.votedSlots.size < 4 ? ` (${this.votedSlots.size}/4명 투표)` : '';
     const kills = this.kills !== undefined ? `${this.kills}킬` : '킬 수 미입력';
     const gens = this.kills !== 4 ? '' : this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : ' · 남은 발전기 미입력';
-    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}`;
+    const map = this.map ? ` · 맵 ${this.map}` : '';
+    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}${map}`;
   }
 }
