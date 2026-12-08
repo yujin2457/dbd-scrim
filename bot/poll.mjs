@@ -82,13 +82,21 @@ export class Game {
     if (this.closed) return 'closed';
     const max = field === 'kills' ? 4 : field === 'gensLeft' ? 5 : -1;
     if (!(Number.isInteger(n) && n >= 0 && n <= max)) return 'bad';
+    // 남은 발전기는 올킬(4킬)일 때만 고른다. 4킬이 아니게 고치면 지운다.
+    if (field === 'gensLeft' && this.kills !== 4) return 'bad';
+    if (field === 'kills' && n !== 4) this.gensLeft = undefined;
     this[field] = n;
     this.#checkDone();
     return 'ok';
   }
 
   #checkDone() {
-    if (this.votedSlots.size === 4 && this.kills !== undefined && this.gensLeft !== undefined) this.closed = true;
+    if (this.votedSlots.size === 4 && this.reported) this.closed = true;
+  }
+
+  /** 킬러 보고 끝: 킬 수를 골랐고, 올킬이면 남은 발전기까지 골랐다 */
+  get reported() {
+    return this.kills !== undefined && (this.kills !== 4 || this.gensLeft !== undefined);
   }
 
   close() {
@@ -97,7 +105,7 @@ export class Game {
 
   /** 응답한 사람 수 (생존자 투표 + 킬러 보고 완료), 최대 5 */
   get answered() {
-    return this.votedSlots.size + (this.kills !== undefined && this.gensLeft !== undefined ? 1 : 0);
+    return this.votedSlots.size + (this.reported ? 1 : 0);
   }
 
   /** 기록에 붙여 넣을 한 줄. 예: "1세트 선공 (킬러 득규): 승훈 3, 경섭 1 · 3킬 · 남은 발전기 2" */
@@ -109,7 +117,7 @@ export class Game {
       .map((x) => `${x.name} ${x.n}`);
     const partial = this.votedSlots.size < 4 ? ` (${this.votedSlots.size}/4명 투표)` : '';
     const kills = this.kills !== undefined ? `${this.kills}킬` : '킬 수 미입력';
-    const gens = this.gensLeft !== undefined ? `남은 발전기 ${this.gensLeft}` : '남은 발전기 미입력';
-    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills} · ${gens}`;
+    const gens = this.kills !== 4 ? '' : this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : ' · 남은 발전기 미입력';
+    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}`;
   }
 }

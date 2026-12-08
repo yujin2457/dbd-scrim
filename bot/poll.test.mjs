@@ -29,19 +29,32 @@ test('생존자는 본인 제외 1표, 킬러 보고까지 끝나면 마감', ()
   assert.equal(g.closed, false); // 킬러 보고 전
   assert.equal(g.answered, 4);
   assert.equal(g.report('kills', 5), 'bad');
+  assert.equal(g.report('gensLeft', 2), 'bad'); // 올킬 아니면 발전기 못 고름
   assert.equal(g.report('kills', 3), 'ok');
-  assert.equal(g.report('kills', 2), 'ok'); // 마감 전엔 고칠 수 있음
+  assert.equal(g.closed, true); // 올킬 아니면 킬 수만으로 끝
+  assert.equal(g.report('kills', 2), 'closed');
+  assert.equal(g.summary(), '1세트 선공 (킬러 준영): 득규 3, 영재 1 · 3킬');
+});
+
+test('올킬이면 남은 발전기까지 골라야 마감, 킬 수를 바꾸면 발전기 지움', () => {
+  const g = new Scrim('d', A, B).start(0);
+  g.vote(0, 1); g.vote(1, 0); g.vote(2, 0); g.vote(3, 0);
+  assert.equal(g.report('kills', 4), 'ok');
+  assert.equal(g.closed, false);
+  assert.equal(g.answered, 4);
   assert.equal(g.report('gensLeft', 2), 'ok');
   assert.equal(g.closed, true);
-  assert.equal(g.report('gensLeft', 1), 'closed');
-  assert.equal(g.summary(), '1세트 선공 (킬러 준영): 득규 3, 영재 1 · 2킬 · 남은 발전기 2');
+  assert.equal(g.summary(), '1세트 선공 (킬러 준영): 득규 3, 영재 1 · 4킬 · 남은 발전기 2');
+  const h = new Scrim('d', A, B).start(0);
+  h.report('kills', 4); h.report('gensLeft', 3); h.report('kills', 3);
+  assert.equal(h.gensLeft, undefined);
 });
 
 test('일찍 마감하면 빠진 것을 적음', () => {
   const g = new Scrim('d', A, B).start(1);
   g.vote(2, 3);
   g.close();
-  assert.equal(g.summary(), '1세트 후공 (킬러 득규): 요한 1 (1/4명 투표) · 킬 수 미입력 · 남은 발전기 미입력');
+  assert.equal(g.summary(), '1세트 후공 (킬러 득규): 요한 1 (1/4명 투표) · 킬 수 미입력');
 });
 
 test('누가 누구를 찍었는지는 남지 않음: 투표한 칸 목록과 칸별 표 수만', () => {

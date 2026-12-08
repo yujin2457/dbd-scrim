@@ -264,16 +264,17 @@ function survivorDm(uid, game, slot) {
 function killerDm(uid, game) {
   const pick = (field, n) => (game[field] === n ? ButtonStyle.Success : ButtonStyle.Secondary);
   const show = (v, unit) => (v === undefined ? '아직 안 고름' : `${v}${unit}`);
-  const ready = game.kills !== undefined && game.gensLeft !== undefined;
+  const ready = game.reported;
+  const allKill = game.kills === 4;
   return {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
-      `킬 수: **${show(game.kills, '킬')}** · 남은 발전기: **${show(game.gensLeft, '개')}** (다 돌았으면 0)\n` +
+      `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** (올킬이라 남은 발전기도 골라 주세요)` : '') + '\n' +
       (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
       (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n), game.closed))),
-      ...[[0, 1, 2], [3, 4, 5]].map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed)))),
+      ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed)))),
       ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
   };
