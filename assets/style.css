@@ -298,3 +298,12 @@ tbody tr:hover { background: var(--panel); }
 .rating-adj { max-width: 640px; margin: 32px auto 0; border: 1px solid var(--line); border-radius: 8px; }
 .rating-adj > .scroll { padding: 0 16px 12px; }
 h2 .h-note { font-size: 13px; font-weight: 400; margin-left: 6px; }
+
+/* 사용법 */
+.guide { list-style: none; counter-reset: step; padding: 0; margin: 0; max-width: 720px; display: grid; gap: 18px; }
+.guide > li { counter-increment: step; position: relative; padding: 18px 20px 18px 72px; background: #1b1b22; border: 1px solid #2c2c36; border-radius: 12px; }
+.guide > li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 36px; height: 36px; border-radius: 50%; background: #b3242b; color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; }
+.guide h3 { margin: 4px 0 8px; font-size: 18px; }
+.guide p { margin: 0 0 8px; line-height: 1.6; }
+.guide ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.8; }
+.guide img { display: block; margin-top: 12px; border-radius: 8px; border: 1px solid #2c2c36; max-width: 100%; height: auto; }
