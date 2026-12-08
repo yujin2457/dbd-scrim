@@ -3,7 +3,8 @@ import { mergeBotResults } from './bot-results.js';
 import {
   matchResult, playerStats, killerPerkStats, killerCharStats, killerDetailStats, survivorPerkStats, killsOf, teamOf, normalize, isSimple, gamesOfMatch,
 } from './stats.js';
-import { ratings, RATING_BASE, KILLER_WEIGHT } from './rating.js';
+import { ratings, RATING_BASE, KILLER_WEIGHT, TIER_SCALE } from './rating.js';
+import { KILLER_TIERS, TIER_VALUE, tierOf } from './killer-tiers.js';
 
 const LOW_SAMPLE = 5; // 판수가 이보다 적으면 흐리게 표시
 const PW_KEY = 'dbd-scrim-pw';
@@ -106,6 +107,7 @@ function route() {
   else if (page === 'perks' && arg === 'survivor') html = viewSurvivorPerks();
   else if (page === 'killer' && arg) html = viewKiller(arg);
   else if (page === 'rating') html = viewRating();
+  else if (page === 'tiers') html = viewTiers();
   else html = '<p>페이지를 찾을 수 없습니다. <a href="#/">경기 목록으로</a></p>';
   const banner = data.sample ? '<p class="banner">지금 보이는 기록은 화면 확인용 가짜 데이터입니다.</p>' : '';
   app.innerHTML = banner + html;
@@ -427,6 +429,36 @@ function viewRating() {
       <td class="n" data-v="${c.expectedKills}">${c.expectedKills.toFixed(1)}</td></tr>`).join('')}</tbody>
   </table></div>
   </details>`;
+}
+
+// ---------- 킬러 티어 ----------
+// 우리 티어표(killer-tiers.js) + 레이팅이 쓰는 킬러 종류 보정값.
+// 보정값은 티어 기본값(티어표 점수 × TIER_SCALE)에서 출발해 내전 기록에 따라 바뀐다. 페이지를 열 때마다 새로 계산하니 기록이 늘면 바로 반영된다.
+function viewTiers() {
+  const live = Object.fromEntries(ratings(data).characters.map((c) => [c.name, c]));
+  const tiers = Object.entries(KILLER_TIERS).map(([t, names]) => [t, [...names]]);
+  // 티어표에 없는데 기록이 있는 킬러는 C(보정 0)로 본다
+  for (const name of Object.keys(live)) if (!tiers.some(([, ns]) => ns.includes(name))) tiers.find(([t]) => t === tierOf(name))?.[1].push(name);
+  const sign = (v) => (Math.round(v) > 0 ? '+' : '') + Math.round(v);
+  const rows = tiers.map(([t, names]) => {
+    const base = TIER_SCALE * TIER_VALUE[t];
+    const cards = names
+      .map((name) => ({ name, c: live[name], v: live[name]?.adj ?? base }))
+      .sort((a, b) => b.v - a.v || (b.c?.games ?? 0) - (a.c?.games ?? 0))
+      .map(({ name, c, v }) => {
+        const d = Math.round(v - base);
+        const move = c ? (d > 0 ? `<small class="up">▲${d}</small>` : d < 0 ? `<small class="down">▼${-d}</small>` : '<small class="muted">-</small>') : '';
+        return `<a class="tier-card${c ? '' : ' unplayed'}" href="#/killer/${encodeURIComponent(name)}" title="${esc(name)}${c ? ` · ${c.games}판 · 예상 ${c.expectedKills.toFixed(1)}킬` : ' · 아직 기록 없음'}">
+          ${icon('killers', name, 'portrait mid')}
+          <span class="tier-name">${esc(name)}</span>
+          <span class="tier-val"><b>${sign(v)}</b> ${move}</span>
+          <span class="tier-games muted">${c ? `${c.games}판` : '기록 없음'}</span></a>`;
+      }).join('');
+    return `<div class="tier-row"><div class="tier-label t-${t.replace('+', 'p')}"><b>${esc(t)}</b><small>${sign(base)}</small></div><div class="tier-cards">${cards}</div></div>`;
+  }).join('');
+  return `<h1>킬러 티어</h1>
+  <p class="muted tier-note">숫자는 레이팅에 쓰는 킬러 보정값이에요. 티어 기본값(왼쪽)에서 출발해 내전 기록에 따라 바뀌고, ▲▼는 기본값과의 차이예요.</p>
+  <section class="tiers">${rows}</section>`;
 }
 
 // ---------- 표 정렬 ----------

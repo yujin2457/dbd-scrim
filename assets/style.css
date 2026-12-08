@@ -298,3 +298,22 @@ tbody tr:hover { background: var(--panel); }
 .rating-adj { max-width: 640px; margin: 32px auto 0; border: 1px solid var(--line); border-radius: 8px; }
 .rating-adj > .scroll { padding: 0 16px 12px; }
 h2 .h-note { font-size: 13px; font-weight: 400; margin-left: 6px; }
+
+/* 킬러 티어 */
+.tier-note { margin-top: -4px; }
+.tiers { display: flex; flex-direction: column; gap: 6px; }
+.tier-row { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #17141a; }
+.tier-label { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #111; }
+.tier-label b { font-size: 1.6em; line-height: 1; }
+.tier-label small { font-weight: 600; opacity: .8; }
+.t-SS { background: #ff5c6c; } .t-S { background: #ff8f5c; } .t-Ap { background: #ffb35c; } .t-A { background: #ffd65c; }
+.t-B { background: #d9ef6a; } .t-C { background: #8fdc86; } .t-D { background: #7cc9e8; } .t-E { background: #8f9cf0; } .t-F { background: #b88fe8; }
+.tier-cards { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+.tier-card { width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 6px; color: inherit; text-decoration: none; text-align: center; }
+.tier-card:hover { background: #241e26; }
+.tier-card.unplayed { opacity: .5; }
+.tier-name { font-size: .8em; line-height: 1.2; word-break: keep-all; }
+.tier-val { font-size: .9em; }
+.tier-val small.up { color: #6fcf7f; } .tier-val small.down { color: #e07a6a; }
+.tier-games { font-size: .72em; }
+@media (max-width: 600px) { .tier-label { width: 48px; } .tier-card { width: 70px; } }
