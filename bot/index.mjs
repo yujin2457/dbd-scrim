@@ -269,12 +269,12 @@ function killerDm(uid, game) {
   return {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
-      `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** (올킬이라 남은 발전기도 골라 주세요)` : '') + '\n' +
-      (game.closed ? '마감됐어요.' : ready ? '입력 완료! 마감 전까지는 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
+      `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** ` + (game.gensLeft === undefined ? ' ← 올킬이라 남은 발전기도 골라 주세요' : '') : '') + '\n' +
+      (ready ? '입력 완료! 잘못 골랐으면 **내전 종료 전까지** 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
       (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
-      row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n), game.closed))),
-      ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n), game.closed)))),
+      row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n)))),
+      ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n))))),
       ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
   };
@@ -453,8 +453,8 @@ function siteEntry(game) {
   };
 }
 
-async function finish(client, game) {
-  const line = game.summary();
+async function finish(client, game, fixed = false) {
+  const line = game.summary() + (fixed ? ' (킬러가 고침)' : '');
   mkdirSync(file('results'), { recursive: true });
   appendFileSync(join(file('results'), `${scrim.date}.txt`), line + '\n');
   const entry = siteEntry(game);
@@ -895,9 +895,17 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.update(votedDm(uid, game, slot));
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
+      const wasClosed = game.closed;
+      const before = `${game.kills}/${game.gensLeft}`;
       const r = game.report(a, Number(b));
-      if (r !== 'ok') return i.reply({ content: r === 'closed' ? '이미 마감됐어요.' : '잘못된 버튼이에요.' });
+      if (r !== 'ok') return i.reply({ content: '잘못된 버튼이에요.' });
       await i.update(killerDm(uid, game));
+      // 이미 마감된 판을 고치면 결과(파일·운영자 DM·사이트에 올릴 목록)를 새 값으로 다시 적는다
+      if (wasClosed) {
+        if (game.reported && before !== `${game.kills}/${game.gensLeft}`) await finish(i.client, game, true);
+        else await refreshPanel(i.client);
+        return;
+      }
     }
     if (game.closed) await finish(i.client, game);
     else await refreshPanel(i.client);

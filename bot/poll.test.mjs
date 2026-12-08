@@ -32,8 +32,10 @@ test('생존자는 본인 제외 1표, 킬러 보고까지 끝나면 마감', ()
   assert.equal(g.report('gensLeft', 2), 'bad'); // 올킬 아니면 발전기 못 고름
   assert.equal(g.report('kills', 3), 'ok');
   assert.equal(g.closed, true); // 올킬 아니면 킬 수만으로 끝
-  assert.equal(g.report('kills', 2), 'closed');
   assert.equal(g.summary(), '1세트 선공 (킬러 준영): 득규 3, 영재 1 · 3킬');
+  assert.equal(g.report('kills', 2), 'ok'); // 마감 뒤에도 킬러는 고칠 수 있음
+  assert.equal(g.summary(), '1세트 선공 (킬러 준영): 득규 3, 영재 1 · 2킬');
+  assert.equal(g.vote(0, 2), 'closed');
 });
 
 test('올킬이면 남은 발전기까지 골라야 마감, 킬 수를 바꾸면 발전기 지움', () => {

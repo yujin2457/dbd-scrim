@@ -77,9 +77,8 @@ export class Game {
     return 'ok';
   }
 
-  /** 킬러 보고. 마감 전에는 고칠 수 있다. @returns {'ok'|'closed'|'bad'} */
+  /** 킬러 보고. 판이 마감된 뒤에도(내전 종료 전까지) 잘못 고른 것을 고칠 수 있다. @returns {'ok'|'bad'} */
   report(field, n) {
-    if (this.closed) return 'closed';
     const max = field === 'kills' ? 4 : field === 'gensLeft' ? 5 : -1;
     if (!(Number.isInteger(n) && n >= 0 && n <= max)) return 'bad';
     // 남은 발전기는 올킬(4킬)일 때만 고른다. 4킬이 아니게 고치면 지운다.
