@@ -62,6 +62,7 @@ export class Game {
     this.counts = [0, 0, 0, 0];
     this.kills = undefined;
     this.gensLeft = undefined;
+    this.character = undefined; // 킬러가 DM에서 고른 킬러 종류 (예: 원령)
     this.closed = false;
   }
 
@@ -118,7 +119,7 @@ export class Game {
     const kills = this.kills !== undefined ? `${this.kills}킬` : '킬 수 미입력';
     const gens = this.kills !== 4 ? '' : this.gensLeft !== undefined ? ` · 남은 발전기 ${this.gensLeft}` : ' · 남은 발전기 미입력';
     const map = this.map ? ` · 맵 ${this.map}` : '';
-    return `${this.label} (킬러 ${this.killer.name}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}${map}`;
+    return `${this.label} (킬러 ${this.killer.name}${this.character ? `·${this.character}` : ''}): ${votes.length ? votes.join(', ') : '표 없음'}${partial} · ${kills}${gens}${map}`;
   }
 }
 
