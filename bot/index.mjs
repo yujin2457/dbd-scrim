@@ -307,9 +307,8 @@ function killerDm(uid, game) {
 }
 
 // 내가 한 킬러 고르기 (2026-12-09 사용자: 현황판 '킬러' 자리에 킬러 종류 표시).
-// 고르는 칸은 25개까지라 앞쪽 23명 / 나머지 22명으로 나누고, 끝에 쪽 넘기기와 "이름으로 찾기"를 둔다.
-// 찾기(사용자 요청): 입력창에 이름 일부나 초성(ㅇㄹ)을 넣으면 맞는 킬러만 목록에 보여 준다.
-const CHAR_PAGE = 23;
+// 목록 없이 찾기만(사용자 요청): "🔍 킬러 찾기" 버튼 → 입력창에 이름·별명(ALIASES)·초성.
+// 하나만 맞으면 바로 고르고, 여러 개면 맞는 킬러만 고르는 목록을 보여 준다.
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const chosung = (w) => [...w].map((c) => { const n = c.charCodeAt(0) - 0xac00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; }).join('');
 function findKillers(q) {
@@ -328,28 +327,14 @@ function findKillers(q) {
   });
 }
 function characterRow(uid, game) {
-  const search = { label: '🔍 이름으로 찾기', value: '#s' };
-  let list, extra;
   if (game.charFound) {
-    list = game.charFound.slice(0, 23);
-    extra = [{ label: '◀ 전체 목록', value: '#0' }, search];
-  } else {
-    const page = game.charPage ?? (game.character && KILLERS.indexOf(game.character) >= CHAR_PAGE ? 1 : 0);
-    list = page === 0 ? KILLERS.slice(0, CHAR_PAGE) : KILLERS.slice(CHAR_PAGE);
-    extra = [
-      page === 0
-        ? { label: `▶ 다른 킬러 보기 (${KILLERS[CHAR_PAGE]}~${KILLERS.at(-1)})`, value: '#1' }
-        : { label: `◀ 앞쪽 킬러 보기 (${KILLERS[0]}~${KILLERS[CHAR_PAGE - 1]})`, value: '#0' },
-      search,
+    const options = [
+      ...game.charFound.slice(0, 24).map((name) => ({ label: name, value: name })),
+      { label: '🔍 다시 찾기', value: '#s' },
     ];
+    return row(new StringSelectMenuBuilder().setCustomId(`q:${uid}`).setPlaceholder(`찾은 킬러 ${game.charFound.length}명 중에서 고르기`).addOptions(options));
   }
-  const options = [...list.map((name) => ({ label: name, value: name, default: name === game.character })), ...extra];
-  return row(
-    new StringSelectMenuBuilder()
-      .setCustomId(`q:${uid}`)
-      .setPlaceholder(game.charFound ? `찾은 킬러 ${game.charFound.length}명 중에서 고르기` : game.character ? `내가 한 킬러: ${game.character}` : '내가 한 킬러 고르기 (🔍 찾기도 있어요)')
-      .addOptions(options),
-  );
+  return row(btn(`qs:${uid}`, game.character ? `🔍 킬러 다시 찾기 (지금: ${game.character})` : '🔍 내가 한 킬러 찾기', game.character ? ButtonStyle.Secondary : ButtonStyle.Primary));
 }
 const killerSearchModal = (uid) =>
   new ModalBuilder()
@@ -1002,25 +987,23 @@ client.on(Events.InteractionCreate, async (i) => {
 
     // --- DM 투표 ---
     const [kind, uid, a, b] = id.split(':');
-    if (kind !== 'v' && kind !== 'k' && kind !== 'x' && kind !== 'q') return;
+    if (kind !== 'v' && kind !== 'k' && kind !== 'x' && kind !== 'q' && kind !== 'qs') return;
     const entry = games.get(uid);
     if (!entry || scrim?.games.get(entry.k) !== entry.game)
       return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
     const { game } = entry;
+    if (kind === 'qs') {
+      if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
+      return i.showModal(killerSearchModal(uid));
+    }
     if (kind === 'q') {
       // 킬러 종류 고르기 (마감 뒤에도 내전 종료 전까지 고칠 수 있음)
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
       const v = i.values?.[0];
       if (v === '#s') return i.showModal(killerSearchModal(uid));
-      if (v === '#0' || v === '#1') {
-        game.charPage = Number(v[1]);
-        game.charFound = undefined;
-        return i.update(killerDm(uid, game));
-      }
       if (!KILLERS.includes(v)) return i.reply({ content: '잘못된 항목이에요.' });
       const changed = game.character !== v;
       game.character = v;
-      game.charPage = undefined;
       game.charFound = undefined;
       await i.update(killerDm(uid, game));
       if (changed && game.closed && game.reported) return finish(i.client, game, true);
@@ -1076,7 +1059,7 @@ async function onKillerSearch(i) {
   if (!found.length) {
     game.charFound = undefined;
     await i.update(killerDm(uid, game));
-    return i.followUp({ content: `"${q}"(으)로 찾은 킬러가 없어요. 다시 찾거나 목록에서 골라 주세요.` });
+    return i.followUp({ content: `"${q}"(으)로 찾은 킬러가 없어요. 🔍 버튼으로 다시 찾아 주세요.` });
   }
   if (found.length > 1) {
     game.charFound = found;
@@ -1084,7 +1067,6 @@ async function onKillerSearch(i) {
   }
   const changed = game.character !== found[0];
   game.character = found[0];
-  game.charPage = undefined;
   game.charFound = undefined;
   await i.update(killerDm(uid, game));
   if (changed && game.closed && game.reported) return finish(i.client, game, true);
