@@ -4,6 +4,19 @@
 import { existsSync } from 'node:fs';
 import { GAME_COUNT, gameInfo, coldStatus } from './poll.mjs';
 
+// 콜드 위기 문구 (2026-12-09 사용자: "B팀이 이번 경기에서 3킬 이상 해야 합니다"처럼 쉽게)
+// low: 지금 판 킬러 팀이 kills킬 이하면 상대 콜드승 → (kills+1)킬 이상 해야 함
+// high: 지금 판 킬러 팀이 kills킬 이상이면 콜드승
+const atLeast = (n) => (n === 4 ? '4킬' : `${n}킬 이상`);
+const killKey = (t) => (t.low ? `${atLeast(t.kills + 1)} 필요` : `${atLeast(t.kills)}이면 콜드승`);
+const teamName = (team) => (team === 'A' ? '선공 팀' : '후공 팀');
+const threatLine = (t) => {
+  const killerTeam = t.low ? (t.team === 'A' ? 'B' : 'A') : t.team;
+  return t.low
+    ? `${teamName(killerTeam)}이 이번 경기에서 ${atLeast(t.kills + 1)} 해야 합니다`
+    : `${teamName(killerTeam)}이 이번 경기에서 ${atLeast(t.kills)} 하면 콜드승입니다`;
+};
+
 let canvasLib = null;
 let FONT = 'sans-serif';
 
@@ -121,13 +134,10 @@ export async function renderProgress(scrim, started, next) {
     if (cold.decided) {
       ctx.fillText(`콜드 게임 · ${cold.decided === 'A' ? '선공' : '후공'} 팀 승리 확정`, 32, 120);
     } else {
-      const { game, team, kills } = cold.threat;
-      const { set, side } = gameInfo(game);
-      const killer = (team === 'A' ? scrim.first : scrim.second)[set - 1];
-      ctx.fillText(`콜드 게임 위기 · ${set}세트 ${side} ${killer.name} ${kills}킬 이상이면 ${team === 'A' ? '선공' : '후공'} 팀 콜드승`, 32, 120, W - 64);
+      ctx.fillText(`콜드 게임 위기 · ${cold.threats.map(threatLine).join(' / ')}.`, 32, 120, W - 64);
     }
   }
-  const threatGame = cold?.threat?.game ?? -1;
+  const threatGame = cold?.threats?.[0]?.game ?? -1;
 
   // 열 제목
   const colX = { A: 120, B: 540 }, colW = 400;
@@ -214,7 +224,7 @@ export async function renderProgress(scrim, started, next) {
         if (k === threatGame) {
           ctx.fillStyle = COLOR.cold;
           ctx.font = font(15, true);
-          ctx.fillText(`콜드 게임 위기 · ${cold.threat.kills}킬 이상`, rx, cy + 24);
+          ctx.fillText(`콜드 게임 위기 · ${cold.threats.map(killKey).join(' / ')}`, rx, cy + 24);
         }
       } else {
         ctx.fillStyle = COLOR.sub;

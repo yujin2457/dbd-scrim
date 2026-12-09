@@ -143,6 +143,12 @@ export function coldStatus(games, next) {
   }
   if (next < 0 || games.get(next)) return null;
   const t = next % 2 === 0 ? 'A' : 'B', o = t === 'A' ? 'B' : 'A';
+  // 지금 판 킬러 팀(t)이 need킬 이상이면 t 팀 콜드승
+  // 지금 판 킬러 팀(t)이 max킬 이하면 상대(o) 팀 콜드승 (t 팀 남은 판을 다 4킬 해도 못 따라잡음)
+  const threats = [];
   const need = score[o] + 4 * left[o] - score[t] + 1;
-  return need >= 1 && need <= 4 ? { threat: { game: next, team: t, kills: need } } : null;
+  if (need >= 1 && need <= 4) threats.push({ game: next, team: t, kills: need, low: false });
+  const max = score[o] - score[t] - 4 * (left[t] - 1) - 1;
+  if (max >= 0 && max <= 3) threats.push({ game: next, team: o, kills: max, low: true });
+  return threats.length ? { threats } : null;
 }
