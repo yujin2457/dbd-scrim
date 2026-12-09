@@ -78,11 +78,13 @@ test('콜드 게임 위기와 확정', async () => {
   const { coldStatus } = await import('./poll.mjs');
   const G = (arr) => new Map(arr.map((kills, k) => [k, { kills }]));
   // 2026-12-08: 1A 1, 1B 4, 2A 1, 2B 1, 3A 0 → 3세트 후공 킬러 2킬 이상이면 콜드
-  assert.deepEqual(coldStatus(G([1, 4, 1, 1, 0]), 5), { threat: { game: 5, team: 'B', kills: 2 } });
+  assert.deepEqual(coldStatus(G([1, 4, 1, 1, 0]), 5), { threats: [{ game: 5, team: 'B', kills: 2, low: false }] });
   // 3B 4킬 → 9 : 2, 후공 팀 콜드승 확정
   assert.deepEqual(coldStatus(G([1, 4, 1, 1, 0, 4]), 6), { decided: 'B' });
-  // 3B 1킬 → 6 : 2, 4A에서 선공 팀이 4킬 하면 동점이라 아직 아님. 4A가 지금 판이면 위기 없음
-  assert.equal(coldStatus(G([1, 4, 1, 1, 0, 1]), 6), null);
+  // 3B 1킬 → 6 : 2, 4A에서 선공 팀이 4킬 하면 동점이라 아직 아님. 3킬 이하면 후공 팀 콜드승
+  assert.deepEqual(coldStatus(G([1, 4, 1, 1, 0, 1]), 6), { threats: [{ game: 6, team: 'B', kills: 3, low: true }] });
+  // 2026-12-09 사용자 캡처: 11 : 4, 3세트 후공 킬러가 2킬 이하면 선공 팀 콜드승 (3킬이면 동점 가능)
+  assert.deepEqual(coldStatus(G([4, 0, 4, 4, 3]), 5), { threats: [{ game: 5, team: 'A', kills: 2, low: true }] });
   // 초반엔 위기 없음
   assert.equal(coldStatus(G([2]), 1), null);
   // 킬 수 안 들어온 끝난 판이 있으면 계산 안 함

@@ -4,6 +4,9 @@
 import { existsSync } from 'node:fs';
 import { GAME_COUNT, gameInfo, coldStatus } from './poll.mjs';
 
+// 콜드 위기 조건 글자: "3킬 이상", "2킬 이하", "0킬", "4킬"
+const killKey = (t) => (t.low ? (t.kills === 0 ? '0킬' : `${t.kills}킬 이하`) : (t.kills === 4 ? '4킬' : `${t.kills}킬 이상`));
+
 let canvasLib = null;
 let FONT = 'sans-serif';
 
@@ -121,13 +124,13 @@ export async function renderProgress(scrim, started, next) {
     if (cold.decided) {
       ctx.fillText(`콜드 게임 · ${cold.decided === 'A' ? '선공' : '후공'} 팀 승리 확정`, 32, 120);
     } else {
-      const { game, team, kills } = cold.threat;
-      const { set, side } = gameInfo(game);
-      const killer = (team === 'A' ? scrim.first : scrim.second)[set - 1];
-      ctx.fillText(`콜드 게임 위기 · ${set}세트 ${side} ${killer.name} ${kills}킬 이상이면 ${team === 'A' ? '선공' : '후공'} 팀 콜드승`, 32, 120, W - 64);
+      const { set, side } = gameInfo(cold.threats[0].game);
+      const killer = (side === '선공' ? scrim.first : scrim.second)[set - 1];
+      const parts = cold.threats.map((t) => `${killKey(t)}${killKey(t).endsWith("하") ? "면" : "이면"} ${t.team === 'A' ? '선공' : '후공'} 팀`);
+      ctx.fillText(`콜드 게임 위기 · ${set}세트 ${side} ${killer.name} ${parts.join(', ')} 콜드승`, 32, 120, W - 64);
     }
   }
-  const threatGame = cold?.threat?.game ?? -1;
+  const threatGame = cold?.threats?.[0]?.game ?? -1;
 
   // 열 제목
   const colX = { A: 120, B: 540 }, colW = 400;
@@ -214,7 +217,7 @@ export async function renderProgress(scrim, started, next) {
         if (k === threatGame) {
           ctx.fillStyle = COLOR.cold;
           ctx.font = font(15, true);
-          ctx.fillText(`콜드 게임 위기 · ${cold.threat.kills}킬 이상`, rx, cy + 24);
+          ctx.fillText(`콜드 게임 위기 · ${cold.threats.map(killKey).join(' / ')}`, rx, cy + 24);
         }
       } else {
         ctx.fillStyle = COLOR.sub;
