@@ -183,7 +183,8 @@ export async function renderProgress(scrim, started, next) {
       ctx.globalAlpha = isStarted || isNext ? 1 : 0.55;
       ctx.fillStyle = COLOR.sub;
       ctx.font = font(14);
-      ctx.fillText(`킬러`, x + 24, cy + 28);
+      // 킬러가 DM에서 고른 킬러 종류 (안 골랐으면 '킬러')
+      ctx.fillText(g?.character ?? '킬러', x + 24, cy + 28, 200);
       ctx.fillStyle = COLOR.text;
       ctx.font = font(24, true);
       ctx.fillText(killer.name, x + 24, cy + 58, 200);

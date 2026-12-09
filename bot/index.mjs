@@ -36,6 +36,7 @@ import {
 import { GAME_COUNT, Scrim, gameInfo, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 import { renderProgress } from './progress.mjs';
+import { KILLERS } from './killers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -290,15 +291,36 @@ function killerDm(uid, game) {
   return {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
-      `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** ` + (game.gensLeft === undefined ? ' ← 올킬이라 남은 발전기도 골라 주세요' : '') : '') + '\n' +
+      `킬러: **${game.character ?? '아직 안 고름'}** · 킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** ` + (game.gensLeft === undefined ? ' ← 올킬이라 남은 발전기도 골라 주세요' : '') : '') + '\n' +
       (ready ? '입력 완료! 잘못 골랐으면 **내전 종료 전까지** 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
       (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n)))),
       ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n))))),
+      characterRow(uid, game),
       ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
   };
+}
+
+// 내가 한 킬러 고르기 (2026-12-09 사용자: 현황판 '킬러' 자리에 킬러 종류 표시).
+// 고르는 칸은 25개까지라 앞쪽 24명 / 나머지로 나누고 맨 끝 항목으로 쪽을 넘긴다.
+const CHAR_PAGE = 24;
+function characterRow(uid, game) {
+  const page = game.charPage ?? (game.character && KILLERS.indexOf(game.character) >= CHAR_PAGE ? 1 : 0);
+  const list = page === 0 ? KILLERS.slice(0, CHAR_PAGE) : KILLERS.slice(CHAR_PAGE);
+  const options = list.map((name) => ({ label: name, value: name, default: name === game.character }));
+  options.push(
+    page === 0
+      ? { label: `▶ 다른 킬러 보기 (${KILLERS[CHAR_PAGE]}~${KILLERS.at(-1)})`, value: '#1' }
+      : { label: `◀ 앞쪽 킬러 보기 (${KILLERS[0]}~${KILLERS[CHAR_PAGE - 1]})`, value: '#0' },
+  );
+  return row(
+    new StringSelectMenuBuilder()
+      .setCustomId(`q:${uid}`)
+      .setPlaceholder(game.character ? `내가 한 킬러: ${game.character}` : '내가 한 킬러 고르기')
+      .addOptions(options),
+  );
 }
 
 // 내전 시작: 운영자마다 고르는 중인 명단
@@ -471,6 +493,7 @@ function siteEntry(game) {
     voted: game.votedSlots.size,
     kills: game.kills ?? null,
     gensLeft: game.gensLeft ?? null,
+    character: game.character ?? null,
   };
 }
 
@@ -944,11 +967,27 @@ client.on(Events.InteractionCreate, async (i) => {
 
     // --- DM 투표 ---
     const [kind, uid, a, b] = id.split(':');
-    if (kind !== 'v' && kind !== 'k' && kind !== 'x') return;
+    if (kind !== 'v' && kind !== 'k' && kind !== 'x' && kind !== 'q') return;
     const entry = games.get(uid);
     if (!entry || scrim?.games.get(entry.k) !== entry.game)
       return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
     const { game } = entry;
+    if (kind === 'q') {
+      // 킬러 종류 고르기 (마감 뒤에도 내전 종료 전까지 고칠 수 있음)
+      if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
+      const v = i.values?.[0];
+      if (v === '#0' || v === '#1') {
+        game.charPage = Number(v[1]);
+        return i.update(killerDm(uid, game));
+      }
+      if (!KILLERS.includes(v)) return i.reply({ content: '잘못된 항목이에요.' });
+      const changed = game.character !== v;
+      game.character = v;
+      game.charPage = undefined;
+      await i.update(killerDm(uid, game));
+      if (changed && game.closed && game.reported) return finish(i.client, game, true);
+      return refreshPanel(i.client);
+    }
     if (kind === 'x') {
       // 캡처 전송했어요 / 못 했어요 (마감 뒤에도 누를 수 있음)
       const key = a === 'k' ? 'k' : Number(a);
