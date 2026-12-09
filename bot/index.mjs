@@ -33,10 +33,9 @@ import {
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
 } from 'discord.js';
-import { GAME_COUNT, Scrim, gameLabel } from './poll.mjs';
+import { GAME_COUNT, Scrim, gameInfo, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 import { renderProgress } from './progress.mjs';
-import { REALMS, mapName } from './maps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -131,7 +130,7 @@ function panelPayload() {
       '8명 모두 참여를 누르면 1세트 선공부터 시작해요.';
   } else {
     const k = nextGame();
-    const next = k === -1 ? '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.' : `지금 판: **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) → 끝나면 **경기 종료**`;
+    const next = k === -1 ? '8판을 다 했어요. 운영자가 **내전 종료**를 눌러 주세요.' : `지금 판: **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) → 끝나면 **경기 종료** · 🎥 관전 캡처 ${specMark(k)}`;
     const open = [...scrim.games.values()].filter((g) => !g.closed).map((g) => `🗳️ ${g.label} 투표 중 · 응답 ${g.answered}/5`);
     status = `📋 **${scrim.date} 내전** 진행 중${TEST_MODE ? ' (시험 모드)' : ''}\n선공 팀: ${names(scrim.first)}\n후공 팀: ${names(scrim.second)}\n${[...open, next].join('\n')}${shotLines()}`;
   }
@@ -216,6 +215,7 @@ async function activate(client) {
       lines.join('\n') + (scrim.managers.length ? `\n운영진: ${scrim.managers.map((m) => `<@${m}>`).join(', ')}` : '') +
       '\n판이 끝날 때마다 운영진이 패널의 **경기 종료**를 눌러 주세요.', 60_000);
   await refreshPanel(client);
+  await notifySpectator(client, nextGame());
 }
 
 function channelText(game) {
@@ -225,6 +225,26 @@ function channelText(game) {
 const SHOT_HINT = '📸 결과창(점수판) 캡처는 이 DM에 사진으로 보내 주세요. 블러드포인트는 킬러 결과창으로 기록해요.';
 const SURV_HINT = '📸 **본인 결과창**(목표·생존·이타심·대담함 블러드포인트가 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
 
+// 관전 캡처 (2026-12-09 사용자 결정): 같은 팀이 킬러인 판은 그 팀의 4세트 킬러가 관전한다(4세트는 같은 팀 3세트 킬러).
+// 관전하는 사람이 게임 중에 정보창(맵·모두의 세팅)을 캡처해 봇 DM으로 보낸다. scrim.specShots[k] = 'sent'
+function spectatorOf(k) {
+  const { set, side } = gameInfo(k);
+  const team = side === '선공' ? scrim.first : scrim.second;
+  return set < 4 ? team[3] : team[2];
+}
+async function notifySpectator(client, k) {
+  if (k === -1) return;
+  const p = spectatorOf(k);
+  try {
+    await (await client.users.fetch(p.id)).send(
+      `🎥 **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) 관전하실 차례예요.\n` +
+      '게임 중에 **정보창**(맵과 모두의 세팅이 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요.');
+  } catch {
+    if (panel) await flash(client, panel.channelId, `⚠️ ${p.name}님에게 관전 캡처 안내 DM을 못 보냈어요.`, 3 * 60_000);
+  }
+}
+const specMark = (k) => `${SHOT_MARK[scrim.specShots?.[k]] ?? '⏳'}${spectatorOf(k).name}`;
+
 // 캡처 전송 여부: game.shots[역할] = 'sent' | 'no' (역할 = 'k' 킬러, 0~3 생존자 칸)
 const SHOT_MARK = { sent: '✅', no: '❌' };
 function shotLines() {
@@ -232,7 +252,7 @@ function shotLines() {
   if (!gs.length) return '';
   const who = (g, key, p) => `${SHOT_MARK[g.shots?.[key]] ?? '⏳'}${p.name}`;
   return '\n\n📸 **결과창 캡처** (✅ 보냄 · ❌ 못 보냄 · ⏳ 아직)\n' +
-    gs.map((g) => `${g.label}: 킬러 ${who(g, 'k', g.killer)} / ${g.survivors.map((p, n) => who(g, n, p)).join(' ')}`).join('\n');
+    [...scrim.games.entries()].sort((a, b) => a[0] - b[0]).map(([k, g]) => `${g.label}: 관전 ${specMark(k)} / 킬러 ${who(g, 'k', g.killer)} / ${g.survivors.map((p, n) => who(g, n, p)).join(' ')}`).join('\n');
 }
 
 function shotRow(uid, game, key) {
@@ -262,17 +282,6 @@ function survivorDm(uid, game, slot) {
   };
 }
 
-// 맵 고르기: 지역 → 맵 두 단계 (선택 목록은 25개까지라서). 맵이 하나뿐인 지역은 바로 정해진다.
-function mapRow(uid, game) {
-  if (game.realm) {
-    return row(new StringSelectMenuBuilder().setCustomId(`k:${uid}:map`).setPlaceholder(`${game.realm}의 맵 고르기`)
-      .addOptions([...REALMS[game.realm].map((m) => ({ label: m, value: m })), { label: '← 다른 지역 고르기', value: '-' }]));
-  }
-  return row(new StringSelectMenuBuilder().setCustomId(`k:${uid}:realm`)
-    .setPlaceholder(game.map ? `맵: ${game.map} (바꾸려면 지역부터 다시)` : '맵 고르기: 먼저 지역을 골라 주세요')
-    .addOptions(Object.keys(REALMS).map((r) => ({ label: r, value: r }))));
-}
-
 function killerDm(uid, game) {
   const pick = (field, n) => (game[field] === n ? ButtonStyle.Success : ButtonStyle.Secondary);
   const show = (v, unit) => (v === undefined ? '아직 안 고름' : `${v}${unit}`);
@@ -282,12 +291,10 @@ function killerDm(uid, game) {
     content:
       `🔪 **${game.label}** 끝! 킬러 결과를 눌러 주세요.\n` +
       `킬 수: **${show(game.kills, '킬')}**` + (allKill ? ` · 남은 발전기: **${show(game.gensLeft, '개')}** ` + (game.gensLeft === undefined ? ' ← 올킬이라 남은 발전기도 골라 주세요' : '') : '') + '\n' +
-      `맵: **${game.map ?? '아직 안 고름'}**\n` +
       (ready ? '입력 완료! 잘못 골랐으면 **내전 종료 전까지** 다시 눌러 고칠 수 있어요.' : '') + '\n' + SHOT_HINT +
       (ready ? `\n캡처를 보냈나요?${shotReply(game.shots?.k)}` : ''),
     components: [
       row(...[0, 1, 2, 3, 4].map((n) => btn(`k:${uid}:kills:${n}`, `${n}킬`, pick('kills', n)))),
-      mapRow(uid, game),
       ...(allKill ? [[0, 1, 2], [3, 4, 5]] : []).map((ns) => row(...ns.map((n) => btn(`k:${uid}:gensLeft:${n}`, `발전기 ${n}개 남음`, pick('gensLeft', n))))),
       ...(ready ? [shotRow(uid, game, 'k')] : []),
     ],
@@ -463,7 +470,6 @@ function siteEntry(game) {
     survivors: game.survivors.map((p, i) => ({ player: p.player ?? null, votes: game.counts[i] })),
     voted: game.votedSlots.size,
     kills: game.kills ?? null,
-    map: game.map ?? null,
     gensLeft: game.gensLeft ?? null,
   };
 }
@@ -507,6 +513,7 @@ async function startGame(client, channelId, k) {
     : '';
   await flash(client, channelId, channelText(game) + warn, failed.length ? 3 * 60_000 : FLASH_MS);
   await refreshPanel(client);
+  await notifySpectator(client, nextGame());
 }
 
 const shotDir = (date) => join(file('screenshots'), date);
@@ -523,37 +530,77 @@ function gameOf(userId) {
   return null;
 }
 
+// 사진이 어느 판 것인지 후보: 끝난 판의 결과창(킬러·생존자) / 지금 판의 관전 정보창
+function shotTargets(userId) {
+  const out = [];
+  const game = gameOf(userId);
+  if (game) out.push({ kind: 'result', game });
+  const k = scrim && !scrim.pending ? nextGame() : -1;
+  if (k !== -1 && spectatorOf(k).id === userId) out.push({ kind: 'spec', k });
+  return out;
+}
+const pendingShots = new Map(); // 토큰 → { userId, images, targets }
+
 async function saveShots(msg) {
   const images = [...msg.attachments.values()].filter((a) => (a.contentType ?? '').startsWith('image/'));
   if (!images.length) return;
-  const game = gameOf(msg.author.id);
-  if (!game) return msg.reply(scrim ? '이번 내전에서 이미 끝난 판에 들어간 사람만 보낼 수 있어요.' : '지금 진행 중인 내전이 없어서 저장하지 않았어요.');
-  const asKiller = game.killer.id === msg.author.id;
-  const role = asKiller ? '킬러' : '생존자';
-  const who = (asKiller ? game.killer : game.survivors.find((p) => p.id === msg.author.id))?.name ?? msg.author.username;
+  if (!scrim) return msg.reply('지금 진행 중인 내전이 없어서 저장하지 않았어요.');
+  const targets = shotTargets(msg.author.id);
+  if (!targets.length) return msg.reply('이번 내전에서 끝난 판의 킬러·생존자나, 지금 판을 관전하는 사람만 보낼 수 있어요.');
+  const info = images.map((a) => ({ url: a.url, name: a.name }));
+  if (targets.length === 1) return msg.reply(await storeShots(msg.client, msg.author, info, targets[0]));
+  // 둘 다 될 수 있으면 물어본다 (예: 앞 판 생존자이면서 지금 판 관전)
+  const token = Math.random().toString(36).slice(2, 10);
+  pendingShots.set(token, { userId: msg.author.id, images: info, targets });
+  setTimeout(() => pendingShots.delete(token), 30 * 60_000);
+  return msg.reply({
+    content: '📸 어떤 사진이에요?',
+    components: [row(...targets.map((t, n) => btn(`y:${token}:${n}`,
+      t.kind === 'spec' ? `${gameLabel(t.k)} 관전 정보창` : `${t.game.label} 결과창`, ButtonStyle.Primary)))],
+  });
+}
+
+async function storeShots(client, user, images, target) {
   const dir = shotDir(scrim.date);
   mkdirSync(dir, { recursive: true });
+  let label, role, who;
+  if (target.kind === 'spec') {
+    label = gameLabel(target.k);
+    role = '관전';
+    who = spectatorOf(target.k).name;
+  } else {
+    const { game } = target;
+    const asKiller = game.killer.id === user.id;
+    label = game.label;
+    role = asKiller ? '킬러' : '생존자';
+    who = (asKiller ? game.killer : game.survivors.find((p) => p.id === user.id))?.name ?? user.username;
+  }
+  const { set, side } = target.kind === 'spec' ? gameInfo(target.k) : target.game;
   let saved = 0;
   for (const a of images) {
     try {
       const res = await fetch(a.url);
       if (!res.ok) throw new Error(String(res.status));
       const ext = (a.name?.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
-      const name = `${game.set}세트${game.side}_${role}_${who.replace(/[\\/:*?"<>|]/g, '')}_${Date.now()}${saved}.${ext}`;
+      const name = `${set}세트${side}_${role}_${who.replace(/[\\/:*?"<>|]/g, '')}_${Date.now()}${saved}.${ext}`;
       writeFileSync(join(dir, name), Buffer.from(await res.arrayBuffer()));
       saved++;
     } catch (e) {
       console.error('캡처 저장 실패:', e.message);
     }
   }
-  if (saved) {
+  if (!saved) return '사진을 저장하지 못했어요. 다시 보내 주세요.';
+  if (target.kind === 'spec') {
+    scrim.specShots = { ...(scrim.specShots ?? {}), [target.k]: 'sent' };
+  } else {
     // 사진을 보냈으면 '전송했어요'로 자동 표시 (시험 모드에선 아직 안 보낸 첫 칸)
-    const keys = asKiller ? ['k'] : game.survivors.map((p, n) => (p.id === msg.author.id ? n : null)).filter((n) => n !== null);
+    const { game } = target;
+    const keys = game.killer.id === user.id ? ['k'] : game.survivors.map((p, n) => (p.id === user.id ? n : null)).filter((n) => n !== null);
     const key = keys.find((x) => game.shots?.[x] !== 'sent') ?? keys[0];
     game.shots = { ...(game.shots ?? {}), [key]: 'sent' };
-    await refreshPanel(msg.client);
   }
-  await msg.reply(saved ? `📸 **${game.label}** 결과창 ${saved}장 저장했어요. 고마워요!` : '사진을 저장하지 못했어요. 다시 보내 주세요.');
+  await refreshPanel(client);
+  return `📸 **${label}** ${role === '관전' ? '관전 정보창' : '결과창'} ${saved}장 저장했어요. 고마워요!`;
 }
 
 async function stopScrim(client) {
@@ -885,6 +932,16 @@ client.on(Events.InteractionCreate, async (i) => {
       return i.update(linkPage(d));
     }
 
+    // --- 사진 종류 고르기 (DM) ---
+    if (id.startsWith('y:')) {
+      const [, token, n] = id.split(':');
+      const p = pendingShots.get(token);
+      if (!p || p.userId !== i.user.id || !scrim) return i.update({ content: '오래된 질문이에요. 사진을 다시 보내 주세요.', components: [] });
+      pendingShots.delete(token);
+      await i.deferUpdate();
+      return i.editReply({ content: await storeShots(i.client, i.user, p.images, p.targets[Number(n)]), components: [] });
+    }
+
     // --- DM 투표 ---
     const [kind, uid, a, b] = id.split(':');
     if (kind !== 'v' && kind !== 'k' && kind !== 'x') return;
@@ -910,24 +967,6 @@ client.on(Events.InteractionCreate, async (i) => {
       await i.update(votedDm(uid, game, slot));
     } else {
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 누를 수 있어요.' });
-      if (a === 'realm' || a === 'map') {
-        const v = i.values?.[0];
-        if (a === 'realm' && REALMS[v]) {
-          if (REALMS[v].length === 1) { game.map = mapName(v, REALMS[v][0]); game.realm = undefined; }
-          else game.realm = v;
-        } else if (a === 'map') {
-          if (v !== '-' && game.realm && REALMS[game.realm].includes(v)) game.map = mapName(game.realm, v);
-          game.realm = undefined;
-        }
-        await i.update(killerDm(uid, game));
-        // 이미 마감된 판이면 사이트에 올릴 목록의 맵만 고친다
-        if (game.closed) {
-          const e = siteEntry(game);
-          done = done.map((x) => (x.set === e.set && x.side === e.side ? { ...x, map: e.map } : x));
-          saveState();
-        }
-        return;
-      }
       const wasClosed = game.closed;
       const before = `${game.kills}/${game.gensLeft}`;
       const r = game.report(a, Number(b));
