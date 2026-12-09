@@ -39,7 +39,7 @@ import {
 import { GAME_COUNT, Scrim, gameInfo, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 import { renderProgress } from './progress.mjs';
-import { KILLERS } from './killers.mjs';
+import { ALIASES, KILLERS } from './killers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -317,7 +317,15 @@ function findKillers(q) {
   if (!t) return [];
   const exact = KILLERS.filter((k) => k.replace(/\s/g, '') === t);
   if (exact.length) return exact;
-  return KILLERS.filter((k) => { const n = k.replace(/\s/g, ''); return n.includes(t) || chosung(n).includes(t); });
+  // 이름·초성·별명(ALIASES) 중 하나라도 맞으면. 별명이 딱 맞으면 그 킬러를 먼저.
+  const lower = t.toLowerCase();
+  const aliasExact = KILLERS.filter((k) => (ALIASES[k] ?? []).some((a) => a.toLowerCase().replace(/\s/g, '') === lower));
+  if (aliasExact.length === 1) return aliasExact;
+  return KILLERS.filter((k) => {
+    const n = k.replace(/\s/g, '');
+    if (n.includes(t) || chosung(n).includes(t)) return true;
+    return (ALIASES[k] ?? []).some((a) => a.toLowerCase().replace(/\s/g, '').includes(lower));
+  });
 }
 function characterRow(uid, game) {
   const search = { label: '🔍 이름으로 찾기', value: '#s' };
@@ -347,7 +355,7 @@ const killerSearchModal = (uid) =>
   new ModalBuilder()
     .setCustomId(`qm:${uid}`)
     .setTitle('킬러 찾기')
-    .addComponents(row(new TextInputBuilder().setCustomId('q').setLabel('킬러 이름 일부나 초성 (예: 원령, ㅇㄹ)').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20)));
+    .addComponents(row(new TextInputBuilder().setCustomId('q').setLabel('킬러 이름·별명·초성 (예: 원령, 사다코, ㅇㄹ)').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20)));
 
 // 내전 시작: 운영자마다 고르는 중인 명단
 // 순서: 운영진 → 공격 순서(직접/랜덤) → 직접: 선공 팀·후공 팀 세트별 킬러 / 랜덤: A팀·B팀 4명씩 → 랜덤 배정 결과
