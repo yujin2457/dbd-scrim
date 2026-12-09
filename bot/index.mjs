@@ -238,7 +238,7 @@ async function notifySpectator(client, k) {
   try {
     await (await client.users.fetch(p.id)).send(
       `🎥 **${gameLabel(k)}** (킬러 ${scrim.lineup(k).killer.name}) 관전하실 차례예요.\n` +
-      '게임 중에 **정보창**(맵과 모두의 세팅이 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요.');
+      '게임 중에 **ESC → 플레이어 탭**(모두의 퍽·아이템·애드온과 맨 아래 맵 이름이 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요.');
   } catch {
     if (panel) await flash(client, panel.channelId, `⚠️ ${p.name}님에게 관전 캡처 안내 DM을 못 보냈어요.`, 3 * 60_000);
   }
