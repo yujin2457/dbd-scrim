@@ -225,12 +225,12 @@ function channelText(game) {
 const SHOT_HINT = '📸 결과창(점수판) 캡처는 이 DM에 사진으로 보내 주세요. 블러드포인트는 킬러 결과창으로 기록해요.';
 const SURV_HINT = '📸 **본인 결과창**(목표·생존·이타심·대담함 블러드포인트가 보이는 화면)을 캡처해서 이 DM에 사진으로 보내 주세요. 본인 화면에서만 보여서 꼭 직접 보내야 해요.';
 
-// 관전 캡처 (2026-12-09 사용자 결정): 같은 팀이 킬러인 판은 그 팀의 4세트 킬러가 관전한다(4세트는 같은 팀 3세트 킬러).
+// 관전 캡처 (2026-12-09 사용자 결정): 같은 팀이 킬러인 판은 그 팀의 4세트 킬러가 관전한다(4세트는 같은 팀 1세트 킬러).
 // 관전하는 사람이 게임 중에 정보창(맵·모두의 세팅)을 캡처해 봇 DM으로 보낸다. scrim.specShots[k] = 'sent'
 function spectatorOf(k) {
   const { set, side } = gameInfo(k);
   const team = side === '선공' ? scrim.first : scrim.second;
-  return set < 4 ? team[3] : team[2];
+  return set < 4 ? team[3] : team[0];
 }
 async function notifySpectator(client, k) {
   if (k === -1) return;
