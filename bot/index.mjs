@@ -28,15 +28,18 @@ import {
   Events,
   GatewayIntentBits,
   MessageFlags,
+  ModalBuilder,
   Partials,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   UserSelectMenuBuilder,
 } from 'discord.js';
 import { GAME_COUNT, Scrim, gameInfo, gameLabel } from './poll.mjs';
 import { loadRoster, siteEnabled, uploadResults } from './site.mjs';
 import { renderProgress } from './progress.mjs';
-import { KILLERS } from './killers.mjs';
+import { ALIASES, KILLERS } from './killers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { DISCORD_TOKEN, GUILD_ID, ORGANIZER_ID } = process.env;
@@ -304,24 +307,40 @@ function killerDm(uid, game) {
 }
 
 // 내가 한 킬러 고르기 (2026-12-09 사용자: 현황판 '킬러' 자리에 킬러 종류 표시).
-// 고르는 칸은 25개까지라 앞쪽 24명 / 나머지로 나누고 맨 끝 항목으로 쪽을 넘긴다.
-const CHAR_PAGE = 24;
-function characterRow(uid, game) {
-  const page = game.charPage ?? (game.character && KILLERS.indexOf(game.character) >= CHAR_PAGE ? 1 : 0);
-  const list = page === 0 ? KILLERS.slice(0, CHAR_PAGE) : KILLERS.slice(CHAR_PAGE);
-  const options = list.map((name) => ({ label: name, value: name, default: name === game.character }));
-  options.push(
-    page === 0
-      ? { label: `▶ 다른 킬러 보기 (${KILLERS[CHAR_PAGE]}~${KILLERS.at(-1)})`, value: '#1' }
-      : { label: `◀ 앞쪽 킬러 보기 (${KILLERS[0]}~${KILLERS[CHAR_PAGE - 1]})`, value: '#0' },
-  );
-  return row(
-    new StringSelectMenuBuilder()
-      .setCustomId(`q:${uid}`)
-      .setPlaceholder(game.character ? `내가 한 킬러: ${game.character}` : '내가 한 킬러 고르기')
-      .addOptions(options),
-  );
+// 목록 없이 찾기만(사용자 요청): "🔍 킬러 찾기" 버튼 → 입력창에 이름·별명(ALIASES)·초성.
+// 하나만 맞으면 바로 고르고, 여러 개면 맞는 킬러만 고르는 목록을 보여 준다.
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const chosung = (w) => [...w].map((c) => { const n = c.charCodeAt(0) - 0xac00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; }).join('');
+function findKillers(q) {
+  const t = String(q ?? '').replace(/\s/g, '');
+  if (!t) return [];
+  const exact = KILLERS.filter((k) => k.replace(/\s/g, '') === t);
+  if (exact.length) return exact;
+  // 이름·초성·별명(ALIASES) 중 하나라도 맞으면. 별명이 딱 맞으면 그 킬러를 먼저.
+  const lower = t.toLowerCase();
+  const aliasExact = KILLERS.filter((k) => (ALIASES[k] ?? []).some((a) => a.toLowerCase().replace(/\s/g, '') === lower));
+  if (aliasExact.length === 1) return aliasExact;
+  return KILLERS.filter((k) => {
+    const n = k.replace(/\s/g, '');
+    if (n.includes(t) || chosung(n).includes(t)) return true;
+    return (ALIASES[k] ?? []).some((a) => a.toLowerCase().replace(/\s/g, '').includes(lower));
+  });
 }
+function characterRow(uid, game) {
+  if (game.charFound) {
+    const options = [
+      ...game.charFound.slice(0, 24).map((name) => ({ label: name, value: name })),
+      { label: '🔍 다시 찾기', value: '#s' },
+    ];
+    return row(new StringSelectMenuBuilder().setCustomId(`q:${uid}`).setPlaceholder(`찾은 킬러 ${game.charFound.length}명 중에서 고르기`).addOptions(options));
+  }
+  return row(btn(`qs:${uid}`, game.character ? `🔍 킬러 다시 찾기 (지금: ${game.character})` : '🔍 내가 한 킬러 찾기', game.character ? ButtonStyle.Secondary : ButtonStyle.Primary));
+}
+const killerSearchModal = (uid) =>
+  new ModalBuilder()
+    .setCustomId(`qm:${uid}`)
+    .setTitle('킬러 찾기')
+    .addComponents(row(new TextInputBuilder().setCustomId('q').setLabel('킬러 이름·별명·초성 (예: 원령, 사다코, ㅇㄹ)').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20)));
 
 // 내전 시작: 운영자마다 고르는 중인 명단
 // 순서: 운영진 → 공격 순서(직접/랜덤) → 직접: 선공 팀·후공 팀 세트별 킬러 / 랜덤: A팀·B팀 4명씩 → 랜덤 배정 결과
@@ -728,6 +747,7 @@ client.on(Events.InteractionCreate, async (i) => {
       writeJson('panel.json', panel);
       return say(i, '패널을 올렸어요. 메시지를 고정해 두면 찾기 쉬워요.');
     }
+    if (i.isModalSubmit() && i.customId.startsWith('qm:')) return await onKillerSearch(i);
     if (!i.isMessageComponent()) return;
     const id = i.customId;
     if (id === 'p:start' || id.startsWith('s:')) chooser = i.user.id;
@@ -967,23 +987,24 @@ client.on(Events.InteractionCreate, async (i) => {
 
     // --- DM 투표 ---
     const [kind, uid, a, b] = id.split(':');
-    if (kind !== 'v' && kind !== 'k' && kind !== 'x' && kind !== 'q') return;
+    if (kind !== 'v' && kind !== 'k' && kind !== 'x' && kind !== 'q' && kind !== 'qs') return;
     const entry = games.get(uid);
     if (!entry || scrim?.games.get(entry.k) !== entry.game)
       return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
     const { game } = entry;
+    if (kind === 'qs') {
+      if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
+      return i.showModal(killerSearchModal(uid));
+    }
     if (kind === 'q') {
       // 킬러 종류 고르기 (마감 뒤에도 내전 종료 전까지 고칠 수 있음)
       if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
       const v = i.values?.[0];
-      if (v === '#0' || v === '#1') {
-        game.charPage = Number(v[1]);
-        return i.update(killerDm(uid, game));
-      }
+      if (v === '#s') return i.showModal(killerSearchModal(uid));
       if (!KILLERS.includes(v)) return i.reply({ content: '잘못된 항목이에요.' });
       const changed = game.character !== v;
       game.character = v;
-      game.charPage = undefined;
+      game.charFound = undefined;
       await i.update(killerDm(uid, game));
       if (changed && game.closed && game.reported) return finish(i.client, game, true);
       return refreshPanel(i.client);
@@ -1025,5 +1046,31 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isRepliable() && !i.replied && !i.deferred) await say(i, '오류가 났어요.').catch(() => {});
   }
 });
+
+// 킬러 찾기 입력창 제출: 하나만 맞으면 바로 고르고, 여러 개면 맞는 것만 목록에 보여 준다
+async function onKillerSearch(i) {
+  const uid = i.customId.split(':')[1];
+  const entry = games.get(uid);
+  if (!entry || scrim?.games.get(entry.k) !== entry.game) return i.reply({ content: '이 판은 이미 끝났거나, 다시 보내졌거나, 봇이 다시 켜졌어요.' });
+  const { game } = entry;
+  if (game.killer.id !== i.user.id) return i.reply({ content: '이 판 킬러만 고를 수 있어요.' });
+  const q = i.fields.getTextInputValue('q');
+  const found = findKillers(q);
+  if (!found.length) {
+    game.charFound = undefined;
+    await i.update(killerDm(uid, game));
+    return i.followUp({ content: `"${q}"(으)로 찾은 킬러가 없어요. 🔍 버튼으로 다시 찾아 주세요.` });
+  }
+  if (found.length > 1) {
+    game.charFound = found;
+    return i.update(killerDm(uid, game));
+  }
+  const changed = game.character !== found[0];
+  game.character = found[0];
+  game.charFound = undefined;
+  await i.update(killerDm(uid, game));
+  if (changed && game.closed && game.reported) return finish(i.client, game, true);
+  return refreshPanel(i.client);
+}
 
 client.login(DISCORD_TOKEN);
